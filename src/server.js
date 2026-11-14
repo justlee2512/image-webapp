@@ -7,7 +7,7 @@ const session = require('express-session');
 const helmet = require('helmet');
 const multer = require('multer');
 const bcrypt = require('bcryptjs');
-const archiver = require('archiver');
+const { createZipArchive } = require('./zip');
 const sharp = require('sharp');
 const { logger, requestLogger } = require('./logger');
 const pool = require('./db');
@@ -653,7 +653,7 @@ app.post('/images/download-batch', authRequired, async (req, res) => {
     );
     if (!result.rowCount) return res.status(404).send('Không tìm thấy ảnh có quyền tải.');
     res.attachment(`richard-le-images-${Date.now()}.zip`);
-    const archive = archiver('zip', { zlib: { level: 6 } });
+    const archive = await createZipArchive();
     archive.on('error', (error) => res.destroy(error));
     archive.pipe(res);
     const usedNames = new Map();
