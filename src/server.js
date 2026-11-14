@@ -9,6 +9,7 @@ const multer = require('multer');
 const bcrypt = require('bcryptjs');
 const archiver = require('archiver');
 const sharp = require('sharp');
+const { logger, requestLogger } = require('./logger');
 const pool = require('./db');
 const PgSessionStore = require('./pg-session-store');
 const { ensureAdminBootstrap, isAdminUser, validateAccountInput, validatePasswordChangeInput } = require('./admin');
@@ -60,6 +61,7 @@ app.set('views', path.join(__dirname, '..', 'views'));
 app.locals.assetVersion = getAssetVersion(process.env);
 if (process.env.TRUST_PROXY === 'true') app.set('trust proxy', 1);
 app.disable('x-powered-by');
+app.use(requestLogger);
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
@@ -117,7 +119,7 @@ app.get('/session-status', async (req, res) => {
     if (!result.rowCount) return res.status(401).json({ active: false });
     return res.json({ active: true, remainingMs: Math.max(0, Number(result.rows[0].remaining_ms)) });
   } catch (error) {
-    console.error(error);
+    logger.error(error);
     return res.status(503).json({ message: 'Không thể kiểm tra phiên đăng nhập.' });
   }
 });
@@ -139,7 +141,7 @@ function limitAuthRequests(limiter, view) {
       res.set('Retry-After', String(limit.retryAfterSeconds));
       return renderAuth(res, view, { status: 429, error: 'Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau.' });
     } catch (error) {
-      console.error(error);
+      logger.error(error);
       return renderAuth(res, view, { status: 503, error: 'Không thể xử lý yêu cầu lúc này.' });
     }
   };
@@ -280,7 +282,7 @@ app.post('/register', async (req, res) => {
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {});
     if (error.code === '23505') return renderAuth(res, 'register', { status: 409, error: 'Tên tài khoản hoặc email đã được sử dụng hoặc đang chờ duyệt.', form });
-    console.error(error);
+    logger.error(error);
     return renderAuth(res, 'register', { status: 500, error: 'Không thể gửi yêu cầu tạo tài khoản lúc này.', form });
   } finally { client.release(); }
 });
@@ -297,7 +299,7 @@ app.post('/login', limitAuthRequests(loginLimiter, 'login'), async (req, res) =>
     }
     await establishSession(req, { id: user.id, username: user.username, email: user.email, is_admin: isAdminUser(user) });
     res.redirect('/drive');
-  } catch (error) { console.error(error); renderAuth(res, 'login', { status: 500, error: 'Không thể đăng nhập lúc này.' }); }
+  } catch (error) { logger.error(error); renderAuth(res, 'login', { status: 500, error: 'Không thể đăng nhập lúc này.' }); }
 });
 
 app.post('/logout', (req, res) => req.session.destroy(() => res.redirect('/login')));
@@ -312,7 +314,7 @@ app.get('/admin/users', authRequired, async (req, res) => {
     res.render('admin-users', { user: req.session.user, users: usersResult.rows, accountRequests: requestsResult.rows, error: req.session.error || null, success: req.session.success || null, maxAccounts });
     clearFlash(req);
   } catch (error) {
-    console.error(error);
+    logger.error(error);
     res.status(500).send('Không thể tải danh sách tài khoản.');
   }
 });
@@ -379,7 +381,7 @@ app.post('/admin/account-requests/:id/approve', authRequired, async (req, res) =
     setFlash(req, 'success', `Đã chấp thuận tài khoản ${accountRequest.username}.`);
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {});
-    console.error(error);
+    logger.error(error);
     setFlash(req, 'error', error.code === '23505' ? 'Tên tài khoản hoặc email đã tồn tại.' : 'Không thể chấp thuận yêu cầu.');
   } finally {
     client.release();
@@ -393,7 +395,7 @@ app.post('/admin/account-requests/:id/reject', authRequired, async (req, res) =>
     const result = await pool.query('DELETE FROM image_drive.account_requests WHERE id = $1 RETURNING username', [req.params.id]);
     setFlash(req, result.rowCount ? 'success' : 'error', result.rowCount ? `Đã từ chối yêu cầu của ${result.rows[0].username}.` : 'Không tìm thấy yêu cầu đăng ký.');
   } catch (error) {
-    console.error(error);
+    logger.error(error);
     setFlash(req, 'error', 'Không thể từ chối yêu cầu.');
   }
   return res.redirect('/admin/users');
@@ -410,7 +412,7 @@ app.post('/admin/users/:id/delete', authRequired, async (req, res) => {
     if (result.rowCount) await pool.query("DELETE FROM image_drive.sessions WHERE sess #>> '{user,id}' = $1", [String(req.params.id)]);
     setFlash(req, result.rowCount ? 'success' : 'error', result.rowCount ? 'Đã xóa tài khoản.' : 'Không tìm thấy tài khoản.');
   } catch (error) {
-    console.error(error);
+    logger.error(error);
     setFlash(req, 'error', 'Không thể xóa tài khoản.');
   }
   res.redirect('/admin/users');
@@ -431,7 +433,7 @@ app.post('/admin/users/:id/reset-password', authRequired, async (req, res) => {
     await pool.query("DELETE FROM image_drive.sessions WHERE sess #>> '{user,id}' = $1 AND sid <> $2", [String(req.params.id), req.sessionID]);
     setFlash(req, 'success', 'Đã đổi mật khẩu cho tài khoản.');
   } catch (error) {
-    console.error(error);
+    logger.error(error);
     setFlash(req, 'error', 'Không thể đổi mật khẩu.');
   }
   res.redirect('/admin/users');
@@ -484,7 +486,7 @@ app.get('/drive', authRequired, async (req, res) => {
       maxFileSizeMb, isAdmin
     });
     clearFlash(req);
-  } catch (error) { console.error(error); res.status(500).send('Không thể tải thư viện ảnh.'); }
+  } catch (error) { logger.error(error); res.status(500).send('Không thể tải thư viện ảnh.'); }
 });
 
 app.post('/folders', authRequired, async (req, res) => {
@@ -543,7 +545,7 @@ app.post('/images/move', authRequired, async (req, res) => {
     }
     const result = await pool.query('UPDATE image_drive.images SET folder_id = $1 WHERE id = ANY($2::uuid[]) AND ($3 OR user_id = $4) RETURNING id', [targetFolderId, ids, isAdmin, req.session.user.id]);
     return finish(true, `Đã chuyển ${result.rowCount} ảnh.`);
-  } catch (error) { console.error(error); return finish(false, 'Không thể di chuyển ảnh.'); }
+  } catch (error) { logger.error(error); return finish(false, 'Không thể di chuyển ảnh.'); }
 });
 
 app.post('/images', authRequired, (req, res) => {
@@ -573,7 +575,7 @@ app.post('/images', authRequired, (req, res) => {
       );
       return finish(true, 'Đã tải lên 1 ảnh.');
     } catch (dbError) {
-      console.error(dbError); return finish(false, 'Không thể lưu ảnh.');
+      logger.error(dbError); return finish(false, 'Không thể lưu ảnh.');
     }
   }));
 });
@@ -592,7 +594,7 @@ app.get('/images/:id/thumbnail', authRequired, async (req, res) => {
     }
     res.set({ 'Content-Type': 'image/webp', 'Cache-Control': 'private, max-age=86400' });
     res.send(thumbnail);
-  } catch (error) { console.error(error); if (!res.headersSent) res.sendStatus(500); }
+  } catch (error) { logger.error(error); if (!res.headersSent) res.sendStatus(500); }
   finally { release(); }
 });
 
@@ -606,7 +608,7 @@ app.get('/images/:id', authRequired, async (req, res) => {
     if (!result.rows[0]) return res.sendStatus(404);
     res.set({ 'Content-Type': result.rows[0].mime_type, 'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(result.rows[0].original_name)}`, 'Cache-Control': 'private, max-age=3600' });
     res.send(result.rows[0].image_data);
-  } catch (error) { console.error(error); if (!res.headersSent) res.sendStatus(500); }
+  } catch (error) { logger.error(error); if (!res.headersSent) res.sendStatus(500); }
 });
 
 app.get('/images/:id/download', authRequired, async (req, res) => {
@@ -629,7 +631,7 @@ app.get('/images/:id/download', authRequired, async (req, res) => {
     });
     res.send(image.image_data);
   } catch (error) {
-    console.error(error);
+    logger.error(error);
     res.status(500).send('Không thể tải ảnh xuống.');
   }
 });
@@ -672,7 +674,7 @@ app.post('/images/download-batch', authRequired, async (req, res) => {
       }
     }
     await archive.finalize();
-  } catch (error) { console.error(error); if (!res.headersSent) res.status(500).send('Không thể tạo file ZIP.'); }
+  } catch (error) { logger.error(error); if (!res.headersSent) res.status(500).send('Không thể tạo file ZIP.'); }
 });
 
 app.post('/images/delete-batch', authRequired, async (req, res) => {
@@ -687,7 +689,7 @@ app.post('/images/delete-batch', authRequired, async (req, res) => {
     );
     return sendActionResponse(req, res, true, `Đã xóa ${result.rowCount} ảnh.`, driveUrl(folderId));
   } catch (error) {
-    console.error(error);
+    logger.error(error);
     return sendActionResponse(req, res, false, 'Không thể xóa các ảnh đã chọn.', driveUrl(folderId));
   }
 });
@@ -707,7 +709,7 @@ app.post('/images/delete-all', authRequired, async (req, res) => {
       : await pool.query('DELETE FROM image_drive.images WHERE ($2 OR user_id = $1) AND folder_id IS NULL RETURNING id', [req.session.user.id, isAdmin]);
     return sendActionResponse(req, res, true, `Đã xóa toàn bộ ${result.rowCount} ảnh trong thư mục hiện tại.`, driveUrl(folderId));
   } catch (error) {
-    console.error(error);
+    logger.error(error);
     return sendActionResponse(req, res, false, 'Không thể xóa toàn bộ ảnh.', driveUrl(folderId));
   }
 });
@@ -720,16 +722,23 @@ app.post('/images/:id/delete', authRequired, async (req, res) => {
 
 app.use((_req, res) => res.status(404).send('Không tìm thấy trang.'));
 
+app.use((error, req, res, next) => {
+  logger.error(error);
+  if (res.headersSent) return next(error);
+  const status = error.status >= 400 && error.status < 600 ? error.status : 500;
+  res.status(status).send('Không thể xử lý yêu cầu.');
+});
+
 async function start() {
   try {
     await sessionStore.ready;
     await ensureAccountRequestsSchema();
     await ensureRateLimitSchema(pool);
     const admin = await ensureAdminBootstrap(pool);
-    console.log(`Admin bootstrap ready: ${admin.username} (${admin.email})`);
-    app.listen(port, '0.0.0.0', () => console.log(`Image Drive running at http://localhost:${port}`));
+    logger.info(`Admin bootstrap ready: ${admin.username} (${admin.email})`);
+    app.listen(port, '0.0.0.0', () => logger.info(`Image Drive running at http://localhost:${port}`));
   } catch (error) {
-    console.error('Không thể khởi tạo database/session store:', error);
+    logger.error('Không thể khởi tạo database/session store:', error);
     process.exitCode = 1;
   }
 }

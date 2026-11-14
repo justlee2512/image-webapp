@@ -24,6 +24,16 @@ services:
       DB_STATEMENT_TIMEOUT_MS: ${DB_STATEMENT_TIMEOUT_MS:-120000}
       MAX_CONCURRENT_UPLOADS: ${MAX_CONCURRENT_UPLOADS:-1}
       MAX_CONCURRENT_DOWNLOADS: ${MAX_CONCURRENT_DOWNLOADS:-2}
+    volumes:
+      - app_logs:/app/logs
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "1"
     ports:
       - "3000:3000"
     restart: unless-stopped
+
+volumes:
+  app_logs:

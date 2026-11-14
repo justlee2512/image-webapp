@@ -126,3 +126,11 @@ Các replica phải dùng cùng cấu hình giới hạn. Chỉ bật `TRUST_PRO
 `npm test` chạy unit test. Để chạy cả kiểm thử HTTP và transaction trên PostgreSQL, đặt `TEST_DATABASE_URL` trỏ đến một PostgreSQL dành cho test, với tài khoản có quyền tạo database. Bộ test tự tạo database tên ngẫu nhiên và xóa nó khi hoàn tất; không sử dụng `DATABASE_URL` của app. CI chạy đầy đủ với PostgreSQL 16, dùng `npm ci` và kiểm tra dependency bằng `npm audit --omit=dev --audit-level=high`.
 
 Đăng ký: mặc định cho phép 10 yêu cầu trong 1 giờ; yêu cầu thứ 11 trả HTTP 429 và khóa IP trên mọi đường dẫn (kể cả đăng nhập, ảnh và file tĩnh). `Retry-After` cho biết số giây còn lại. Khóa tự hết hạn, không kéo dài thêm khi IP tiếp tục gửi request; dữ liệu dùng chung PostgreSQL giữa các replica. Các thiết bị dùng chung IP công cộng cũng chịu cùng giới hạn. Cấu hình triển khai cũ cần đổi `REGISTER_RATE_LIMIT_MAX_ATTEMPTS=5` thành `10` để dùng ngưỡng mới.
+
+## Ghi log
+
+Ứng dụng ghi log dạng JSON từng dòng vào `logs/app.log`, gồm khởi động, request HTTP (method, route, status, thời gian xử lý) và lỗi. Không ghi body, cookie hay query string của request. Chỉ giữ **1 file**, tối đa **50 MB (52.428.800 byte)**. Trước lần ghi vượt giới hạn, nội dung cũ được xóa và file tiếp tục nhận log mới; không tạo file backup. Bản ghi quá lớn được rút gọn.
+
+Docker Compose lưu file này trong volume `app_logs`, giữ lại khi tạo lại container (trừ khi xóa volume). Xem log bằng `docker compose exec app tail -n 100 /app/logs/app.log`; với database ngoài, thêm `-f docker-compose.external-db.yml` sau `docker compose`. Log stdout/stderr của container app cũng được giới hạn 1 file, 50 MB bởi Docker.
+
+Mỗi process/replica cần thư mục log riêng; không dùng chung file giữa các pod. Khi chạy Kubernetes, mount thư mục có quyền ghi cho UID 10001 tại `/app/logs`. Việc ghi file đồng bộ bảo đảm giới hạn dung lượng, phù hợp lưu lượng nhỏ của ứng dụng.
