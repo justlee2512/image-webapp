@@ -10,6 +10,7 @@ const bcrypt = require('bcryptjs');
 const { createZipArchive } = require('./zip');
 const sharp = require('sharp');
 const { logger, requestLogger } = require('./logger');
+const { auditUserActions } = require('./audit');
 const pool = require('./db');
 const PgSessionStore = require('./pg-session-store');
 const { ensureAdminBootstrap, isAdminUser, validateAccountInput, validatePasswordChangeInput } = require('./admin');
@@ -105,6 +106,7 @@ app.use(session({
     maxAge: sessionTtlMs
   }
 }));
+app.use(auditUserActions);
 // Reading status must not roll the cookie or touch/extend the server-side session.
 app.get('/session-status', async (req, res) => {
   const user = req.session?.user;
@@ -162,18 +164,25 @@ const upload = multer({
   storage: multer.memoryStorage(),
   // Busboy emits partsLimit at the threshold; three valid parts need a threshold of four.
   limits: { fileSize: maxFileSizeMb * 1024 * 1024, files: 1, fields: 2, parts: 4, fieldSize: 1024 },
-  fileFilter: (_req, file, done) => {
+  fileFilter: (req, file, done) => {
+    if (req.audit) req.audit.files = [{ name: file.originalname.slice(0, 255), mimeType: file.mimetype }];
     const allowed = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
     done(allowed.includes(file.mimetype) ? null : new Error('Chỉ hỗ trợ JPG, PNG, GIF và WebP.'), allowed.includes(file.mimetype));
   }
 });
 
 async function authRequired(req, res, next) {
-  if (!req.session.user) return sendSessionExpired(req, res);
+  if (!req.session.user) {
+    if (req.audit) req.audit.ok = false;
+    return sendSessionExpired(req, res);
+  }
   try {
     // Never trust an old session's role; upgrades and role revocations apply immediately.
     const result = await pool.query('SELECT id, username, email, is_admin FROM image_drive.users WHERE id = $1', [req.session.user.id]);
-    if (!result.rowCount) return req.session.destroy(() => sendSessionExpired(req, res));
+    if (!result.rowCount) {
+      if (req.audit) req.audit.ok = false;
+      return req.session.destroy(() => sendSessionExpired(req, res));
+    }
     req.session.user = result.rows[0];
     next();
   } catch (error) { next(error); }
@@ -201,6 +210,7 @@ function driveUrl(folderId) {
 }
 
 function sendActionResponse(req, res, ok, message, redirectTo = '/drive') {
+  if (req.audit) req.audit.ok = ok;
   if (req.get('X-Requested-With') === 'XMLHttpRequest') {
     return res.status(ok ? 200 : 400).json({ ok, message });
   }
@@ -424,7 +434,7 @@ app.post('/admin/users/:id/reset-password', authRequired, async (req, res) => {
   const newPasswordConfirm = String(req.body.newPasswordConfirm || '');
   const validation = validatePasswordChangeInput({ newPassword, newPasswordConfirm });
   if (!validation.ok) {
-    req.session.error = validation.error;
+    setFlash(req, 'error', validation.error);
     return res.redirect('/admin/users');
   }
   try {
@@ -534,9 +544,12 @@ app.post('/images/move', authRequired, async (req, res) => {
   const currentFolderId = req.body.currentFolderId ? String(req.body.currentFolderId) : null;
   const wantsJson = req.get('X-Requested-With') === 'XMLHttpRequest';
   const isAdmin = isAdminUser(req.session.user);
-  const finish = (ok, message) => wantsJson
-    ? res.status(ok ? 200 : 400).json({ ok, message })
-    : (() => { req.session[ok ? 'success' : 'error'] = message; return res.redirect(driveUrl(currentFolderId)); })();
+  const finish = (ok, message) => {
+    req.audit.ok = ok;
+    return wantsJson
+      ? res.status(ok ? 200 : 400).json({ ok, message })
+      : (() => { req.session[ok ? 'success' : 'error'] = message; return res.redirect(driveUrl(currentFolderId)); })();
+  };
   if (!ids.length || ids.length > 1000) return finish(false, 'Vui lòng chọn ảnh cần di chuyển.');
   try {
     if (targetFolderId) {
@@ -554,8 +567,11 @@ app.post('/images', authRequired, (req, res) => {
     const folderId = req.body && req.body.folderId ? String(req.body.folderId) : null;
     const redirectTo = driveUrl(folderId);
     const uploadedFile = req.files && ((req.files.image && req.files.image[0]) || (req.files.images && req.files.images[0]));
+    req.audit.folderId = folderId;
+    if (uploadedFile) req.audit.files = [{ name: uploadedFile.originalname.slice(0, 255), sizeBytes: uploadedFile.size }];
     const isQueueUpload = req.get('X-Upload-Queue') === 'sequential';
     const finish = (ok, message) => {
+      req.audit.ok = ok;
       releaseUpload();
       if (isQueueUpload) return res.status(ok ? 200 : 400).json({ ok, message });
       req.session[ok ? 'success' : 'error'] = message;
@@ -569,10 +585,12 @@ app.post('/images', authRequired, (req, res) => {
       const thumbnail = await sharp(uploadedFile.buffer, { failOn: 'none', animated: false })
         .rotate().resize({ width: 520, height: 390, fit: 'cover', withoutEnlargement: true })
         .webp({ quality: 72 }).toBuffer();
+      const imageId = crypto.randomUUID();
       await pool.query(
         'INSERT INTO image_drive.images (id, user_id, folder_id, original_name, mime_type, size_bytes, image_data, thumbnail_data) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',
-        [crypto.randomUUID(), req.session.user.id, folderId, uploadedFile.originalname.slice(0, 255), uploadedFile.mimetype, uploadedFile.size, uploadedFile.buffer, thumbnail]
+        [imageId, req.session.user.id, folderId, uploadedFile.originalname.slice(0, 255), uploadedFile.mimetype, uploadedFile.size, uploadedFile.buffer, thumbnail]
       );
+      req.audit.files[0].id = imageId;
       return finish(true, 'Đã tải lên 1 ảnh.');
     } catch (dbError) {
       logger.error(dbError); return finish(false, 'Không thể lưu ảnh.');
@@ -623,6 +641,7 @@ app.get('/images/:id/download', authRequired, async (req, res) => {
     );
     const image = result.rows[0];
     if (!image) return res.sendStatus(404);
+    req.audit.files.push({ id: req.params.id, name: image.original_name, sizeBytes: Number(image.size_bytes) });
     res.set({
       'Content-Type': image.mime_type,
       'Content-Length': image.size_bytes,
@@ -652,6 +671,7 @@ app.post('/images/download-batch', authRequired, async (req, res) => {
       [ids, req.session.user.id, isAdmin]
     );
     if (!result.rowCount) return res.status(404).send('Không tìm thấy ảnh có quyền tải.');
+    req.audit.requestedCount = ids.length;
     res.attachment(`richard-le-images-${Date.now()}.zip`);
     const archive = await createZipArchive();
     archive.on('error', (error) => res.destroy(error));
@@ -665,7 +685,10 @@ app.post('/images/download-batch', authRequired, async (req, res) => {
       const blob = await pool.query('SELECT image_data FROM image_drive.images WHERE id = $1', [image.id]);
       if (blob.rows[0]) {
         await new Promise((resolve, reject) => {
-          const onEntry = () => { archive.off('error', onError); resolve(); };
+          const onEntry = () => {
+            req.audit.files.push({ id: image.id, name, sizeBytes: blob.rows[0].image_data.length });
+            archive.off('error', onError); resolve();
+          };
           const onError = (error) => { archive.off('entry', onEntry); reject(error); };
           archive.once('entry', onEntry);
           archive.once('error', onError);
@@ -674,7 +697,12 @@ app.post('/images/download-batch', authRequired, async (req, res) => {
       }
     }
     await archive.finalize();
-  } catch (error) { logger.error(error); if (!res.headersSent) res.status(500).send('Không thể tạo file ZIP.'); }
+  } catch (error) {
+    req.audit.ok = false;
+    logger.error(error);
+    if (!res.headersSent) res.status(500).send('Không thể tạo file ZIP.');
+    else res.destroy();
+  }
 });
 
 app.post('/images/delete-batch', authRequired, async (req, res) => {

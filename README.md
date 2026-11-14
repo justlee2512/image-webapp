@@ -163,3 +163,9 @@ volumes:
 `emptyDir` riêng cho từng pod, giữ dữ liệu khi container restart nhưng mất khi pod bị xóa. Nếu cần giữ log qua việc thay pod, dùng volume persistent riêng cho từng replica. Tham khảo [Kubernetes emptyDir](https://kubernetes.io/docs/concepts/storage/volumes/#emptydir).
 
 Khi không ghi được file, ứng dụng xuất bản ghi thực tế ra stderr, chỉ cảnh báo một lần trong mỗi đợt lỗi và thử ghi file lại sau 60 giây khi có log mới. Giới hạn 1 file/50 MB chỉ áp dụng cho file ứng dụng; log stderr do Docker/Kubernetes quản lý dung lượng riêng. Không cần tắt `readOnlyRootFilesystem`.
+
+### Log thao tác người dùng
+
+Trong cùng `app.log`, bản ghi có `message` là JSON chứa `event: "user_action"`: `userId`, `username`, `action`, `resourceId`, `outcome`, HTTP status và thời gian xử lý. Ghi các thao tác POST của người dùng (folder, chia sẻ, di chuyển/xóa ảnh, quản trị tài khoản, đăng nhập/đăng xuất), upload (`file_upload`) và tải file/ZIP (`file_download`).
+
+Upload/download ghi tên, ID và dung lượng byte của file khi có thông tin; ZIP liệt kê các file thực sự được thêm vào archive. File bị từ chối ngay khi nhận có thể chỉ có tên/mime type, chưa có ID hoặc dung lượng. Không ghi mật khẩu, cookie, token hay nội dung file. Kết quả `failure` cũng được ghi khi thao tác lỗi nhưng HTTP chuyển hướng 302; `aborted` khi response bị ngắt. Download `success` nghĩa là server gửi xong response, không xác nhận người dùng đã lưu file xuống ổ đĩa. Giữ nguyên giới hạn một file 50 MB và cơ chế stderr khi filesystem không ghi được.

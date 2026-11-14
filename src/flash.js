@@ -1,4 +1,5 @@
 function setFlash(req, type, message) {
+  if (req?.audit && (type === 'success' || type === 'error')) req.audit.ok = type === 'success';
   if (!req?.session) return;
   req.session[type] = message;
 }
