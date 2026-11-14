@@ -134,3 +134,32 @@ Các replica phải dùng cùng cấu hình giới hạn. Chỉ bật `TRUST_PRO
 Docker Compose lưu file này trong volume `app_logs`, giữ lại khi tạo lại container (trừ khi xóa volume). Xem log bằng `docker compose exec app tail -n 100 /app/logs/app.log`; với database ngoài, thêm `-f docker-compose.external-db.yml` sau `docker compose`. Log stdout/stderr của container app cũng được giới hạn 1 file, 50 MB bởi Docker.
 
 Mỗi process/replica cần thư mục log riêng; không dùng chung file giữa các pod. Khi chạy Kubernetes, mount thư mục có quyền ghi cho UID 10001 tại `/app/logs`. Việc ghi file đồng bộ bảo đảm giới hạn dung lượng, phù hợp lưu lượng nhỏ của ứng dụng.
+
+### Container có filesystem chỉ đọc (EROFS)
+
+`EROFS` tại `/app/logs/app.log` nghĩa là filesystem chứa file chỉ đọc; `chmod` không khắc phục được. Mount volume có quyền ghi vào `/app/logs`, hoặc đặt `LOG_FILE_PATH` trỏ tới file trong volume ghi được. Mặc định vẫn chỉ có một file 50 MB.
+
+Với Kubernetes, ghép cấu hình sau vào `spec.template.spec` của Deployment hiện tại (giữ nguyên image, env và các cấu hình khác của container; đổi `app` thành tên container thực tế):
+
+```yaml
+securityContext:
+  fsGroup: 10001
+containers:
+  - name: app
+    securityContext:
+      runAsUser: 10001
+      runAsGroup: 10001
+      readOnlyRootFilesystem: true
+    volumeMounts:
+      - name: app-logs
+        mountPath: /app/logs
+        readOnly: false
+volumes:
+  - name: app-logs
+    emptyDir:
+      sizeLimit: 64Mi
+```
+
+`emptyDir` riêng cho từng pod, giữ dữ liệu khi container restart nhưng mất khi pod bị xóa. Nếu cần giữ log qua việc thay pod, dùng volume persistent riêng cho từng replica. Tham khảo [Kubernetes emptyDir](https://kubernetes.io/docs/concepts/storage/volumes/#emptydir).
+
+Khi không ghi được file, ứng dụng xuất bản ghi thực tế ra stderr, chỉ cảnh báo một lần trong mỗi đợt lỗi và thử ghi file lại sau 60 giây khi có log mới. Giới hạn 1 file/50 MB chỉ áp dụng cho file ứng dụng; log stderr do Docker/Kubernetes quản lý dung lượng riêng. Không cần tắt `readOnlyRootFilesystem`.

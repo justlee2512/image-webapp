@@ -43,3 +43,42 @@ test('repeated rollover and oversized Unicode entries remain bounded valid JSON'
   assert.match(records.at(-1).message, /\[truncated\]/);
   assert.deepEqual(fs.readdirSync(directory), ['app.log']);
 });
+
+test('read-only filesystem falls back without repeating warnings and recovers', (t) => {
+  const { filePath } = fixture(t);
+  const stderr = [];
+  const warnings = [];
+  t.mock.method(process.stderr, 'write', (line) => { stderr.push(line); return true; });
+  t.mock.method(console, 'error', (...args) => warnings.push(args));
+  let now = 1000;
+  t.mock.method(Date, 'now', () => now);
+  const open = t.mock.method(fs, 'openSync', () => {
+    throw Object.assign(new Error('read-only file system'), { code: 'EROFS' });
+  });
+  const logger = createLogger({ filePath });
+  logger.info('first');
+  logger.error('second');
+  assert.equal(open.mock.callCount(), 1);
+  now += 60_000;
+  logger.info('third');
+  assert.equal(open.mock.callCount(), 2);
+  assert.equal(warnings.length, 1);
+  assert.deepEqual(stderr.map((line) => JSON.parse(line).message), ['first', 'second', 'third']);
+  open.mock.restore();
+  now += 60_000;
+  logger.info('recovered');
+  assert.equal(JSON.parse(fs.readFileSync(filePath, 'utf8')).message, 'recovered');
+  assert.equal(stderr.length, 3);
+});
+
+test('LOG_FILE_PATH selects a writable location', (t) => {
+  const { filePath } = fixture(t);
+  const previous = process.env.LOG_FILE_PATH;
+  t.after(() => {
+    if (previous === undefined) delete process.env.LOG_FILE_PATH;
+    else process.env.LOG_FILE_PATH = previous;
+  });
+  process.env.LOG_FILE_PATH = filePath;
+  createLogger().info('configured location');
+  assert.equal(JSON.parse(fs.readFileSync(filePath, 'utf8')).message, 'configured location');
+});
