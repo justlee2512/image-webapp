@@ -320,7 +320,7 @@ app.get(['/admin', '/admin/dashboard'], authRequired, async (req, res) => {
   const days = req.query.days === '30' ? 30 : 7;
   try {
     const report = await getDashboard(pool, accountRequestTtlMs, days);
-    res.render('dashboard', { report, days, formatStorage });
+    res.render('dashboard', { report, days, formatStorage, user: req.session.user });
   } catch (error) {
     logger.error(error);
     res.status(500).send('Không thể tải tổng quan. Vui lòng thử lại.');

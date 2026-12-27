@@ -1,0 +1,58 @@
+<%- include('coast') %>
+<header class="topbar">
+  <a class="brand" href="/drive"><img src="/favicon.svg" width="38" height="38" alt="">Richard Le Drive</a>
+  <% if (page === 'drive') { %>
+    <label class="library-search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input type="search" id="library-search" aria-label="Tìm trong trang hiện tại" placeholder="<%= currentFolder ? 'Tìm ảnh trong thư mục' : 'Tìm ảnh và thư mục trên trang' %>">
+    </label>
+  <% } %>
+  <div class="topbar-actions">
+    <%- include('motion-toggle') %>
+    <%- include('theme-toggle') %>
+    <button class="avatar" popovertarget="account" aria-label="Tài khoản của <%= user.username %>"><%= user.username.charAt(0).toUpperCase() %></button>
+    <div class="user-menu" popover id="account">
+      <strong><%= user.username %></strong>
+      <small><%= user.email %></small>
+      <% if (admin) { %>
+        <a class="button primary" href="/admin">Tổng quan quản trị</a>
+        <a class="button outline" href="/admin/users">Quản lý người dùng</a>
+      <% } %>
+      <form method="post" action="/logout">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="link-button">Đăng xuất</button>
+      </form>
+    </div>
+  </div>
+</header>
+<nav class="workspace-nav" aria-label="Điều hướng chính">
+  <a href="/drive" <% if (page === 'drive' && !currentFolder) { %>aria-current="page"<% } %>>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="15" cy="9" r="2"/><path d="m3 17 5-5 5 5 3-3 5 5"/></svg>Thư viện
+  </a>
+  <% if (admin) { %>
+    <a href="/admin" <% if (page === 'overview') { %>aria-current="page"<% } %>>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M8 16v-5m5 5V5m5 11V9"/></svg>Tổng quan
+    </a>
+    <a href="/admin/users" <% if (page === 'users') { %>aria-current="page"<% } %>>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2q0-4 7-4t7 4v2M16 5q5 3 0 6m2 4q4 1 4 6"/></svg>Tài khoản
+    </a>
+  <% } %>
+  <% if (page === 'drive') { %>
+    <div class="shortcuts">
+      <strong>Thư mục</strong>
+      <% folders.forEach(folder => { %>
+        <a href="/drive?folder=<%= folder.id %>" <% if (currentFolder?.id === folder.id) { %>aria-current="page"<% } %>>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h7l2 3h9v12H3z"/></svg>
+          <span><%= folder.name %><% if (admin || !folder.is_owner) { %><small><%= folder.owner_name %></small><% } %></span>
+        </a>
+      <% }) %>
+      <% if (!currentFolder) { %><button data-open="new-folder">＋ Tạo thư mục</button><% } %>
+    </div>
+  <% } else { %>
+    <div class="shortcuts">
+      <strong>Quản trị</strong>
+      <a href="/admin/users#requests">Yêu cầu đăng ký</a>
+      <a href="/admin/users#account-list-title">Danh sách người dùng</a>
+    </div>
+  <% } %>
+</nav>

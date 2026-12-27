@@ -168,7 +168,8 @@ const downloadPercent = document.querySelector('#download-percent');
 const downloadDetail = document.querySelector('#download-detail');
 let isBatchDownloading = false;
 function updateBatchButton() {
-  const selected = checkboxes.filter((checkbox) => checkbox.checked).length;
+  const visible = checkboxes.filter(box => !box.closest('.photo-card').hidden);
+  const selected = visible.filter(box => box.checked).length;
   if (batchDownload) {
     batchDownload.disabled = isBatchDownloading || selected === 0;
     batchDownload.textContent = isBatchDownloading
@@ -186,13 +187,16 @@ function updateBatchButton() {
   }
   if (batchMove) batchMove.disabled = isBatchDownloading || selected === 0;
   if (selectAll) {
-    selectAll.indeterminate = selected > 0 && selected < checkboxes.length;
-    selectAll.checked = selected === checkboxes.length;
+    selectAll.indeterminate = selected > 0 && selected < visible.length;
+    selectAll.checked = selected > 0 && selected === visible.length;
+    selectAll.closest('label').hidden = visible.length === 0;
+    selectAll.nextElementSibling.textContent = selected ? `Đã chọn ${selected} ảnh` : 'Chọn tất cả';
+    document.querySelector('.batch-toolbar').hidden = selected === 0;
     document.querySelector('.batch-actions').hidden = selected === 0;
   }
 }
-window.addEventListener('pageshow', updateBatchButton);
-if (selectAll) selectAll.addEventListener('change', () => { checkboxes.forEach((checkbox) => { checkbox.checked = selectAll.checked; }); updateBatchButton(); });
+
+if (selectAll) selectAll.addEventListener('change', () => { checkboxes.forEach((checkbox) => { checkbox.checked = selectAll.checked && !checkbox.closest('.photo-card').hidden; }); updateBatchButton(); });
 checkboxes.forEach((checkbox) => checkbox.addEventListener('change', updateBatchButton));
 
 async function getExistingFileNames(directoryHandle) {
@@ -491,7 +495,55 @@ folderTargets.forEach((folder) => {
   });
 });
 
-const previews = [...document.querySelectorAll('.photo-preview')];
+const gallery = document.querySelector('.gallery');
+const search = document.querySelector('#library-search');
+const result = document.querySelector('#filter-result');
+const folders = [...document.querySelectorAll('.folder-card')];
+const photos = [...document.querySelectorAll('.photo-card')];
+const allPreviews = [...document.querySelectorAll('.photo-preview')];
+let previews = allPreviews;
+
+function normalizeName(value) {
+  return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replaceAll('đ', 'd');
+}
+
+function filterLibrary() {
+  const query = normalizeName(search.value.trim());
+  let folderCount = 0;
+  for (const folder of folders) {
+    folder.hidden = !normalizeName(folder.dataset.name).includes(query);
+    if (!folder.hidden) folderCount++;
+  }
+  for (const card of photos) {
+    card.hidden = !normalizeName(card.dataset.name).includes(query);
+    // Hidden files must never enter batch actions, including native form posts.
+    if (card.hidden) card.querySelector('.image-checkbox').checked = false;
+  }
+  previews = allPreviews.filter(link => !link.closest('.photo-card').hidden);
+  document.querySelector('.photo-count').textContent = previews.length;
+  result.hidden = !query;
+  result.textContent = !folderCount && !previews.length
+    ? 'Không tìm thấy kết quả. Hãy thử tên khác.'
+    : [folders.length && folderCount + ' thư mục', previews.length + ' ảnh'].filter(Boolean).join(' · ');
+  const empty = document.querySelector('.empty-state');
+  if (empty) empty.hidden = Boolean(query);
+  updateBatchButton();
+}
+
+search.addEventListener('input', filterLibrary);
+window.addEventListener('pageshow', filterLibrary);
+const layoutButtons = document.querySelectorAll('[data-layout]');
+function setLayout(layout) {
+  if (!gallery) return;
+  const mode = layout === 'list' ? 'list' : 'grid';
+  gallery.classList.toggle('as-list', mode === 'list');
+  layoutButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.layout === mode)));
+}
+try { setLayout(localStorage.getItem('drive-layout')); } catch { setLayout('grid'); }
+layoutButtons.forEach(button => button.addEventListener('click', () => {
+  setLayout(button.dataset.layout);
+  try { localStorage.setItem('drive-layout', button.dataset.layout); } catch {}
+}));
 const lightbox = document.querySelector('#lightbox');
 const lightboxImage = document.querySelector('#lightbox-image');
 const lightboxName = document.querySelector('#lightbox-name');
@@ -538,6 +590,8 @@ function setZoom(nextZoom) {
 
 function showLightboxImage(index) {
   if (!previews.length) return;
+  if (lightbox.open) lightbox.dataset.step = index > activeImageIndex ? 'next' : 'previous';
+  else delete lightbox.dataset.step;
   activeImageIndex = (index + previews.length) % previews.length;
   const preview = previews[activeImageIndex];
   const imageId = preview.dataset.imageId;
@@ -575,7 +629,10 @@ lightbox.addEventListener('cancel', event => {
   event.preventDefault();
   closeLightbox();
 });
-previews.forEach((preview, index) => preview.addEventListener('click', (event) => { event.preventDefault(); openLightbox(index); }));
+allPreviews.forEach(preview => preview.addEventListener('click', event => {
+  event.preventDefault();
+  openLightbox(previews.indexOf(preview));
+}));
 lightboxImage.addEventListener('error', () => {
   if (!lightbox.open) return;
   lightbox.classList.remove('loading');

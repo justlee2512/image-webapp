@@ -10,12 +10,11 @@
   <script src="/session-expiry.js?<%= assetVersion %>" defer></script>
 </head>
 <body class="admin-page">
-  <div class="toast-stack" id="toast-stack" aria-live="polite" aria-atomic="true"></div>
-  <%- include('partials/admin-header', {overview:false}) %>
+  <%- include('partials/workspace', {page:'users', admin:true}) %>
   <main class="admin-shell">
     <section class="auth-panel">
       <div class="admin-card">
-        <div class="admin-section-heading">
+        <div class="admin-section-heading users-cover">
           <h1>Quản lý tài khoản</h1>
           <button class="button primary" data-open="create-account">＋ Tạo tài khoản</button>
         </div>

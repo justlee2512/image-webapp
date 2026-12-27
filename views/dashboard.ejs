@@ -9,7 +9,7 @@
   <script src="/session-expiry.js?<%= assetVersion %>" defer></script>
 </head>
 <body class="admin-page">
-  <%- include('partials/admin-header', {overview:true}) %>
+  <%- include('partials/workspace', {page:'overview', admin:true}) %>
   <% const { accounts, photos, bytes, pending, folders, history } = report;
      const peak = Math.max(1, ...history.map(d => d.photos));
      const total = history.reduce((sum,d) => sum+d.photos,0); %>
@@ -18,12 +18,14 @@
       <h1>Tổng quan</h1>
       <a class="button primary" href="/admin/users#requests"><%= pending %> yêu cầu chờ duyệt <span aria-hidden="true">→</span></a>
     </div>
-    <dl class="totals">
-      <div><dt>Dung lượng ảnh</dt><dd><%= formatStorage(bytes) %></dd></div>
-      <div><dt>Ảnh</dt><dd><%= photos.toLocaleString('vi-VN') %></dd></div>
-      <div><dt>Thư mục</dt><dd><%= folders %></dd></div>
-      <div><dt>Tài khoản</dt><dd><%= accounts.length %></dd></div>
-    </dl>
+    <div class="stats-cover">
+      <dl class="totals">
+        <div><dt>Dung lượng ảnh</dt><dd><%= formatStorage(bytes) %></dd></div>
+        <div><dt>Ảnh</dt><dd><%= photos.toLocaleString('vi-VN') %></dd></div>
+        <div><dt>Thư mục</dt><dd><%= folders %></dd></div>
+        <div><dt>Tài khoản</dt><dd><%= accounts.length %></dd></div>
+      </dl>
+    </div>
     <div class="reports">
       <section class="user-list activity">
         <div class="admin-section-heading">

@@ -3,6 +3,20 @@ const passwordConfirm = document.querySelector('#register-password-confirm');
 const toggle = document.querySelector('[data-password-toggle]');
 const matchMessage = document.querySelector('#password-match');
 
+const login = document.querySelector('#login-form');
+login?.addEventListener('keydown', event => {
+  if (event.key !== 'Enter' || event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
+  if (event.target !== password && event.target !== login.elements.identity) return;
+  event.preventDefault();
+  if (event.repeat) return;
+  if (event.target === login.elements.identity && !password.value) {
+    password.focus();
+    return;
+  }
+  // Keep native validation and the same submitter as a pointer click.
+  login.requestSubmit(login.querySelector('button[type="submit"]'));
+});
+
 function validatePasswordMatch() {
   if (!password || !passwordConfirm) return;
   const matches = !passwordConfirm.value || password.value === passwordConfirm.value;
@@ -25,9 +39,3 @@ toggle?.addEventListener('click', () => {
 
 password?.addEventListener('input', validatePasswordMatch);
 passwordConfirm?.addEventListener('input', validatePasswordMatch);
-
-const pauseArt = document.querySelector('.pause-art');
-pauseArt.addEventListener('click', () => {
-  const paused = document.body.classList.toggle('paused');
-  pauseArt.setAttribute('aria-pressed', String(paused));
-});

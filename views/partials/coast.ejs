@@ -1,0 +1,71 @@
+<div class="coast" aria-hidden="true">
+  <div class="sky">
+    <div class="sun-disc"></div>
+    <svg class="sky-detail" viewBox="0 0 1200 440" preserveAspectRatio="none">
+      <g class="glints" fill="#fffbe3">
+        <% for(let i=1;i<=110;i++){ %>
+          <circle cx="<%= i*173%1200 %>" cy="<%= i*i*7%338 %>" r="<%= i%3*.5+.55 %>"/>
+        <% } %>
+        <path d="M577 106l1 7 6 1-6 1-1 7-1-7-6-1 6-1ZM910 152l1 6 5 1-5 1-1 6-1-6-5-1 5-1Z"/>
+      </g>
+      <g class="haze" fill="#ffe0dc" opacity=".4">
+        <path d="M-80 151q114-4 145-24 51-27 103 1l163 16Z M528 213q49-5 92-18 39-13 66 6l100 9Z M823 186q80-7 111-27 62-23 109 4l228 13Z"/>
+        <path opacity=".55" d="M37 288q211-10 260-24 82-22 141 4l211 12ZM655 297q88-11 152-12t139-16l179 21Z"/>
+      </g>
+    </svg>
+    <svg class="flock" viewBox="0 0 90 50">
+      <defs><path id="seabird" class="wings" d="M-11-4Q-4-5 0 2Q4-5 11-4"/></defs>
+      <g fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+        <use href="#seabird" transform="translate(66 22)"/>
+        <use href="#seabird" transform="translate(34 10) scale(.7)"/>
+        <use href="#seabird" transform="translate(16 36) scale(.55)"/>
+      </g>
+    </svg>
+    <svg class="ridges" viewBox="0 0 1200 220" preserveAspectRatio="none">
+      <path fill="#a36fa4" d="M0 44 110 19 235 97 289 77 399 114 492 92 575 131 648 108 709 153 774 132 837 156 935 99 978 115 1110 43 1200 26V220H0Z"/>
+      <path fill="#685caa" d="M0 101 123 70 264 128 336 108 412 151 510 144 617 178 718 158 768 185 905 135 989 150 1082 96 1200 75V220H0Z"/>
+      <path fill="#42478c" d="M0 85Q151 132 237 160L382 147 560 192 703 219 934 170 1036 164 1200 99V220H0Z"/>
+      <path fill="#323973" d="M0 126 152 174 311 180 399 199 530 220H0ZM1200 148 1107 174 1060 174 915 220H1200Z"/>
+    </svg>
+  </div>
+  <div class="sea">
+    <svg class="water-detail" viewBox="0 0 1200 420" preserveAspectRatio="none">
+      <g class="reflection" fill="#ffebc4">
+        <% for (let i=0;i<26;i++) { const w = (1-i/30)*(143+61*Math.sin(i*11)); %>
+          <rect x="<%= 787-w/2+Math.sin(i*5)*31 %>" y="<%= 3+i*6+i*i*.24 %>" width="<%= w %>" height="<%= 2+i%4 %>" rx="3" opacity="<%= .92-i/30 %>"/>
+        <% } %>
+      </g>
+      <g class="wavelets" stroke="#ffe2df" opacity=".5" stroke-linecap="round">
+        <% for (let i=1;i<80;i++) { %><path d="M<%= i*157%1200 %> <%= i*73%415 %>h<%= 12+i*37%96 %>" stroke-width="<%= 1+i%3 %>"/><% } %>
+      </g>
+    </svg>
+    <svg class="voyage" viewBox="-48 -50 94 65">
+      <path d="M-43 3H27L-19 6Z" fill="#ffdbcc" opacity=".8"/>
+      <g class="sailing">
+        <path d="M-20-5H21L14 1H-12Z" fill="#191e4a"/>
+        <path d="M-2-45V-7H-18Z" fill="#fff9e7"/><path d="M1-39V-7H16Z" fill="#fd7964"/>
+      </g>
+    </svg>
+  </div>
+  <svg class="headland" viewBox="0 0 440 310" overflow="visible">
+    <defs>
+      <linearGradient id="light"><stop stop-color="#fffbc1"/><stop offset="1" stop-color="#ffefbc" stop-opacity="0"/></linearGradient>
+      <radialGradient id="flare"><stop stop-color="#fff9c1"/><stop offset="1" stop-color="#ffe29a" stop-opacity="0"/></radialGradient>
+    </defs>
+    <g transform="translate(115 98)">
+      <path class="sweep" fill="url(#light)" d="M0-3 540-74V74L0 3Z"/>
+      <path fill="#ffede1" d="M-14 12h28l14 124h-56Z"/>
+      <path fill="#f06474" d="M-16 33h32l3 24h-38ZM-22 83h44l3 24h-50Z"/>
+      <path fill="#453674" opacity=".48" d="M-14 12H0v124h-28Z"/>
+      <path fill="#25244e" d="M-24-12 0-30l24 18ZM-16-12h32v24h-32ZM-23 10h46v6h-46ZM3 65h6v11H3ZM0 118h10v18H0Z"/>
+      <rect x="-13" y="-8" width="26" height="17" fill="#fff8c9"/>
+      <path stroke="#332852" stroke-width="2" d="M0-42v14M-21 11V2h42v9M-7-9V9M7-9V9"/>
+      <circle class="beacon" r="38" fill="url(#flare)"/>
+      <path fill="#dda7be" d="M-77 104h55v31h-55Z"/>
+      <path fill="#ab3756" d="M-83 105l15-20h35l17 20Z"/>
+      <path fill="#ffe99e" d="M-67 112h9v11h-9ZM-44 112h9v11h-9Z"/>
+    </g>
+    <path fill="#30275b" d="M0 202 45 224 149 226 226 248 250 276 394 310H0Z"/>
+    <path fill="#171d42" d="M0 215 99 254 143 247 240 298 307 310H0Z"/>
+  </svg>
+</div>

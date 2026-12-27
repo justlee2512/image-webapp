@@ -7,11 +7,7 @@
 </head>
 <body class="auth-page">
   <header class="auth-header"><a class="brand" href="/"><img src="/favicon.svg" width="38" height="38" alt=""><span>Richard Le Drive</span></a><div class="auth-tools">
-    <button type="button" class="pause-art" aria-label="Tạm dừng chuyển động" aria-pressed="false">
-      <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-        <path class="pause" d="M5 3h3v14H5zM12 3h3v14h-3z"/><path class="play" d="M5 2v16l12-8z"/>
-      </svg>
-    </button>
+    <%- include("partials/motion-toggle") %>
     <%- include("partials/theme-toggle") %>
   </div></header>
   <main class="auth-shell">
@@ -22,8 +18,8 @@
         <h1>Đăng nhập</h1>
         <p class="muted">Truy cập thư viện ảnh của bạn.</p>
         <% if (error) { %><div class="alert error" role="alert"><%= error %></div><% } %>
-        <label>Tên tài khoản hoặc email<input name="identity" value="<%= form.identity || '' %>" autocomplete="username" required placeholder="ban@example.com"></label>
-        <label for="password">Mật khẩu</label><div class="password-field"><input id="password" type="password" name="password" autocomplete="current-password" required placeholder="Nhập mật khẩu"><button class="password-toggle" type="button" data-password-toggle aria-label="Hiện mật khẩu" aria-pressed="false">Hiện</button></div>
+        <label>Tên tài khoản hoặc email<input name="identity" value="<%= form.identity || '' %>" autocomplete="username" enterkeyhint="next" required placeholder="ban@example.com"></label>
+        <label for="password">Mật khẩu</label><div class="password-field"><input id="password" type="password" name="password" autocomplete="current-password" enterkeyhint="go" required placeholder="Nhập mật khẩu"><button class="password-toggle" type="button" data-password-toggle aria-label="Hiện mật khẩu" aria-pressed="false">Hiện</button></div>
         <button class="button primary wide" type="submit">Đăng nhập</button>
         <p class="switch">Chưa có tài khoản? <a href="/register">Tạo tài khoản</a></p>
       </form>
