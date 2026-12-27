@@ -65,6 +65,7 @@ async function submitAjaxForm(event) {
 
 document.querySelectorAll('form[data-ajax-form]').forEach((form) => {
   form.addEventListener('submit', (event) => {
+    if (event.defaultPrevented) return;
     event.preventDefault();
     submitAjaxForm(event);
   });
@@ -144,6 +145,7 @@ const selectAll = document.querySelector('#select-all');
 const checkboxes = [...document.querySelectorAll('.image-checkbox')];
 const batchDownload = document.querySelector('#batch-download');
 const batchDelete = document.querySelector('#batch-delete');
+const deleteAll = document.querySelector('.delete-all');
 const batchMove = document.querySelector('#batch-move');
 const downloadProgressBox = document.querySelector('#download-progress');
 const downloadBar = document.querySelector('#download-bar');
@@ -157,15 +159,25 @@ function updateBatchButton() {
     batchDownload.disabled = isBatchDownloading || selected === 0;
     batchDownload.textContent = isBatchDownloading
       ? `Đang tải ${selected} ảnh…`
-      : (selected ? `↓ Tải ${selected} ảnh` : '↓ Tải ảnh đã chọn');
+      : (selected ? `Tải ${selected} ảnh` : 'Tải ảnh đã chọn');
   }
   if (batchDelete) {
+    // Prefer explicit IDs so newly uploaded images stay outside the selection.
+    deleteAll.hidden = selected !== checkboxes.length || selected <= 1000;
+    deleteAll.disabled = isBatchDownloading;
+    batchDelete.hidden = !deleteAll.hidden;
+    batchDelete.dataset.confirm = `Xóa ${selected} ảnh đã chọn? Hành động này không thể hoàn tác.`;
     batchDelete.disabled = isBatchDownloading || selected === 0;
-    batchDelete.textContent = selected ? `⌫ Xóa ${selected} ảnh` : '⌫ Xóa ảnh đã chọn';
+    batchDelete.textContent = selected ? `Xóa ${selected} ảnh` : 'Xóa ảnh đã chọn';
   }
   if (batchMove) batchMove.disabled = isBatchDownloading || selected === 0;
-  if (selectAll) selectAll.checked = checkboxes.length > 0 && selected === checkboxes.length;
+  if (selectAll) {
+    selectAll.indeterminate = selected > 0 && selected < checkboxes.length;
+    selectAll.checked = selected === checkboxes.length;
+    document.querySelector('.batch-actions').hidden = selected === 0;
+  }
 }
+window.addEventListener('pageshow', updateBatchButton);
 if (selectAll) selectAll.addEventListener('change', () => { checkboxes.forEach((checkbox) => { checkbox.checked = selectAll.checked; }); updateBatchButton(); });
 checkboxes.forEach((checkbox) => checkbox.addEventListener('change', updateBatchButton));
 
@@ -429,16 +441,6 @@ async function downloadSelectedImages() {
 if (batchDownload) {
   batchDownload.addEventListener('click', downloadSelectedImages);
 }
-if (batchDelete) batchDelete.addEventListener('click', (event) => {
-  const selected = checkboxes.filter((checkbox) => checkbox.checked).length;
-  if (!window.confirm(`Bạn chắc chắn muốn xóa ${selected} ảnh đã chọn? Hành động này không thể hoàn tác.`)) event.preventDefault();
-});
-
-const deleteAll = document.querySelector('.delete-all');
-if (deleteAll) deleteAll.addEventListener('click', (event) => {
-  if (!window.confirm(`Xóa toàn bộ ${checkboxes.length} ảnh trong thư mục hiện tại? Hành động này không thể hoàn tác.`)) event.preventDefault();
-});
-
 const photoCards = [...document.querySelectorAll('.photo-card[draggable="true"]')];
 const folderTargets = [...document.querySelectorAll('.folder-drop-target[data-folder-id]')];
 photoCards.forEach((card) => {
@@ -543,21 +545,30 @@ function showLightboxImage(index) {
 
 function openLightbox(index) {
   showLightboxImage(index);
-  lightbox.classList.add('open');
-  lightbox.setAttribute('aria-hidden', 'false');
+  lightbox.showModal();
+  lightbox.querySelector('.close-lightbox').focus();
   document.body.classList.add('lightbox-open');
 }
 
 function closeLightbox() {
   stopPanning();
-  lightbox.classList.remove('open');
-  lightbox.setAttribute('aria-hidden', 'true');
+  lightbox.close();
   document.body.classList.remove('lightbox-open');
-  window.setTimeout(() => { if (!lightbox.classList.contains('open')) lightboxImage.src = ''; }, 250);
+  window.setTimeout(() => { if (!lightbox.open) lightboxImage.removeAttribute('src'); }, 250);
 }
 
+lightbox.addEventListener('cancel', event => {
+  event.preventDefault();
+  closeLightbox();
+});
 previews.forEach((preview, index) => preview.addEventListener('click', (event) => { event.preventDefault(); openLightbox(index); }));
-lightboxImage?.addEventListener('load', () => {
+lightboxImage.addEventListener('error', () => {
+  if (!lightbox.open) return;
+  lightbox.classList.remove('loading');
+  lightboxLoader.hidden = true;
+  lightboxImage.alt = 'Không thể tải ảnh. Vui lòng thử lại.';
+});
+lightboxImage.addEventListener('load', () => {
   lightbox.classList.remove('loading');
   lightboxLoader.hidden = true;
   lightboxImage.classList.add('loaded');
@@ -573,7 +584,7 @@ zoomOutButton?.addEventListener('click', () => setZoom(zoomLevel - 0.25));
 zoomLevelButton?.addEventListener('click', () => setZoom(1));
 lightboxStage?.addEventListener('dblclick', () => setZoom(zoomLevel === 1 ? 2 : 1));
 lightboxStage?.addEventListener('wheel', (event) => {
-  if (!lightbox?.classList.contains('open')) return;
+  if (!lightbox?.open) return;
   event.preventDefault();
   setZoom(zoomLevel + (event.deltaY < 0 ? 0.25 : -0.25));
 }, { passive: false });
@@ -610,8 +621,8 @@ lightboxStage?.addEventListener('pointerup', stopPanning);
 lightboxStage?.addEventListener('pointercancel', stopPanning);
 lightboxStage?.addEventListener('lostpointercapture', () => stopPanning());
 document.addEventListener('keydown', (event) => {
-  if (!lightbox?.classList.contains('open')) return;
-  if (event.key === 'Escape') closeLightbox();
+  if (!lightbox?.open) return;
+
   if (event.key === 'ArrowLeft') showLightboxImage(activeImageIndex - 1);
   if (event.key === 'ArrowRight') showLightboxImage(activeImageIndex + 1);
 });

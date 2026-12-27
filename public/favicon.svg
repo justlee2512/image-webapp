@@ -1,4 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect x="3" y="3" width="58" height="58" rx="16" fill="#f4fff7" stroke="#22c55e" stroke-width="4"/>
-  <text x="32" y="45" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="40" font-weight="800" fill="#16a34a">R</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44">
+  <rect width="44" height="44" rx="13" fill="#07665e"/>
+  <circle cx="28" cy="14" r="4" fill="#ffce86"/>
+  <path d="M6 29 17 14l12 17H9q-3 0-3-2" fill="white"/>
+  <path d="m21 31 9-11 8 10q0 1-3 1" fill="#90e5d0"/>
 </svg>

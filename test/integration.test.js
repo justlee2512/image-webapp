@@ -272,11 +272,11 @@ test('security integration with PostgreSQL', { skip: !process.env.TEST_DATABASE_
     assert.equal(JSON.parse(expiredDownload.body).redirectTo, '/login');
     const expiredPage = await guest.request('/drive');
     assert.equal(expiredPage.status, 401);
-    assert.match(expiredPage.body, /Continue/);
+    assert.match(expiredPage.body, /Đăng nhập lại/);
     assert.equal(expiredPage.headers.get('location'), null);
     const expiredPost = await guest.request('/folders', { method: 'POST', form: { name: 'expired-folder' } });
     assert.equal(expiredPost.status, 401);
-    assert.match(expiredPost.body, /Continue/);
+    assert.match(expiredPost.body, /Đăng nhập lại/);
     assert.equal((await pool.query("SELECT id FROM image_drive.folders WHERE name = 'expired-folder'")).rowCount, 0);
     assert.equal((await guest.request('/login')).status, 200);
     // Expire the anonymous session while the login form is still open.

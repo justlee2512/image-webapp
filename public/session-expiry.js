@@ -16,11 +16,11 @@
     title.textContent = 'Phiên đăng nhập đã hết hạn';
     const message = document.createElement('p');
     message.id = 'session-expiry-message';
-    message.textContent = 'Vui lòng nhấn Continue để quay về trang đăng nhập.';
+    message.textContent = 'Đăng nhập lại để tiếp tục sử dụng thư viện ảnh.';
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'button primary wide';
-    button.textContent = 'Continue';
+    button.textContent = 'Đăng nhập lại';
     button.addEventListener('click', () => window.location.assign('/login'));
     dialog.addEventListener('cancel', (event) => event.preventDefault());
     dialog.append(title, message, button);

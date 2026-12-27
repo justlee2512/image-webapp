@@ -1,0 +1,47 @@
+<svg class="landscape" viewBox="0 0 850 960" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#81c4ca"/><stop offset=".55" stop-color="#faeac5"/><stop offset="1" stop-color="#ffb783"/>
+    </linearGradient>
+    <linearGradient id="lake" x2="0" y2="1">
+      <stop stop-color="#ffe4b8"/><stop offset=".35" stop-color="#81b9ad"/><stop offset="1" stop-color="#10575c"/>
+    </linearGradient>
+    <path id="pine" d="M0 0 6 23 3 22 11 38 6 36 15 54 9 52 20 71 12 68 24 90 2 85 2 100H-2V86L-22 91-13 70-21 74-9 51-15 55-7 35-11 39-3 21-6 23Z"/>
+    <path id="bird" d="M0 0q10-1 15 6 5-11 17-12-12 4-16 17Q11 3 0 0"/>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".64" numOctaves="3" stitchTiles="stitch"/></filter>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h850v560H0z"/>
+  <circle cx="535" cy="307" r="87" fill="#fff7d9"/>
+  <path fill="#fff7e0" opacity=".62" d="M0 226q90-5 143-28t95 4l145 16-268 8zm850 41-301 6 112-14q41-32 100-15l89-22z"/>
+  <g fill="#254854"><use href="#bird" transform="translate(316 267) rotate(7)"/><use href="#bird" transform="translate(363 251) scale(.7)"/><use href="#bird" transform="translate(285 292) scale(.55)"/></g>
+  <path fill="#db9982" d="M0 400 135 331 252 407 334 358 379 368 442 331 502 386 593 359 660 326 740 375 850 330V560H0Z"/>
+  <path fill="#9b9391" d="M0 305 154 386 218 363 300 421 407 393 551 465 691 373 735 370 850 279V560H0Z"/>
+  <path fill="#648b8c" d="M0 348Q93 368 168 425T427 495L589 456 709 415 850 360V560H0Z"/>
+  <path fill="#346d74" d="M0 400Q160 432 201 466T491 538L660 488 850 401V560H0Z"/>
+  <path fill="url(#lake)" d="M0 544h850v416H0z"/>
+  <path fill="#fff2c9" opacity=".85" d="M448 546h186l-121 5 111 5-158 4 98 4-45 7 65 2-128 4 81 5-37 3 87 4-76 4 39 5-80 2 84 5-39 7 50 1-87 4 69 4-23 7 43 5-89 2 53 8-43 7 32 2-8 9 44 3-76 3 16-7-30-9 34-7-47-8 26-5-39-11 35-9-57-12 41-9-28-7 22-12-47-10 53-6Z"/>
+  <% for (let i=0; i<56; i++) { %>
+    <path stroke="#fff7d8" opacity=".45" stroke-width="<%= 1+i%3 %>" d="M<%= i*137%810 %> <%= 550+i*53%310 %>h<%= 15+i*73%102 %>"/>
+  <% } %>
+  <g fill="#164e53">
+    <path d="M0 454Q157 541 373 556L0 565ZM850 427Q719 506 588 545L850 556Z"/>
+    <% for (let i=0; i<64; i++) { const s=(1-i/64)*(.3+.46*Math.sin(i*7)**2); %>
+      <use href="#pine" transform="translate(<%= i*5 %> <%= 550-65*(1-i/64)**2-s*100 %>) scale(<%= s %>)"/>
+      <use href="#pine" transform="translate(<%= 850-i*4 %> <%= 545-98*(1-i/64)**1.3-s*100 %>) scale(<%= s %>)"/>
+    <% } %>
+  </g>
+  <g transform="translate(400 704)">
+    <path d="M-70 7H75L0 12l33 9-86-6Z" fill="#12555a" opacity=".5"/>
+    <path d="M-55-8H51L32 4H-40Z" fill="#123f48"/>
+    <path d="M0-10V-114Q-15-68-46-10Z" fill="#fff4d5"/>
+    <path d="M5-10V-92L40-10Z" fill="#ec663e"/>
+  </g>
+  <g fill="#0b363c">
+    <path d="M0 645Q145 734 204 798L381 882 584 904 753 772 850 695V960H0Z"/>
+    <% for (let i=0; i<28; i++) { const s=(1-i/28)*(1.4+2.3*Math.cos(i*13)**2); %>
+      <use href="#pine" transform="translate(<%= i*12 %> <%= 716+i*6-s*100 %>) scale(<%= s %>)"/>
+      <use href="#pine" transform="translate(<%= 850-i*10 %> <%= 749+i*6-s*84 %>) scale(<%= s*.84 %>)"/>
+    <% } %>
+  </g>
+  <rect width="100%" height="100%" filter="url(#grain)" opacity=".1"/>
+</svg>

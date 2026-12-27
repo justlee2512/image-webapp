@@ -9,12 +9,11 @@
   <link rel="stylesheet" href="/styles.css?<%= assetVersion %>">
 </head>
 <body class="session-expiry-page">
-  <%- include("partials/scene") %>
   <div class="session-theme"><%- include("partials/theme-toggle") %></div>
   <main class="session-expiry-card" aria-labelledby="session-expiry-title">
     <h2 id="session-expiry-title">Phiên đăng nhập đã hết hạn</h2>
-    <p>Vui lòng nhấn Continue để quay về trang đăng nhập.</p>
-    <a class="button primary wide" href="/login">Continue</a>
+    <p>Đăng nhập lại để tiếp tục sử dụng thư viện ảnh.</p>
+    <a class="button primary wide" href="/login">Đăng nhập lại</a>
   </main>
 </body>
 </html>

@@ -1,4 +1,4 @@
-const password = document.querySelector('#register-password');
+const password = document.querySelector('#password');
 const passwordConfirm = document.querySelector('#register-password-confirm');
 const toggle = document.querySelector('[data-password-toggle]');
 const matchMessage = document.querySelector('#password-match');

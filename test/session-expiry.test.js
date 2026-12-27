@@ -27,7 +27,7 @@ function loadExpiryScript(fetch) {
   return { window, document, navigations, timers };
 }
 
-test('expiry shows one modal and waits for Continue before navigating', async () => {
+test('expiry shows one modal and waits for the login button before navigating', async () => {
   const { window, document, navigations, timers } = loadExpiryScript(async () => ({ status: 401 }));
   await new Promise(setImmediate);
   assert.equal(window.sessionExpiry.isExpired(), true);
@@ -41,7 +41,7 @@ test('expiry shows one modal and waits for Continue before navigating', async ()
   dialog.listeners.cancel({ preventDefault() { prevented = true; } });
   assert.equal(prevented, true);
   const button = dialog.children[2];
-  assert.equal(button.textContent, 'Continue');
+  assert.equal(button.textContent, 'Đăng nhập lại');
   assert.equal(button.focused, true);
   button.listeners.click();
   assert.deepEqual(navigations, ['/login']);
