@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Tổng quan quản trị · Richard Le Drive</title>
+  <script src="/theme.js?<%= assetVersion %>"></script>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css?<%= assetVersion %>">
+  <script src="/session-expiry.js?<%= assetVersion %>" defer></script>
+</head>
+<body class="admin-page">
+  <%- include('partials/admin-header', {overview:true}) %>
+  <% const { accounts, photos, bytes, pending, folders, history } = report;
+     const peak = Math.max(1, ...history.map(d => d.photos));
+     const total = history.reduce((sum,d) => sum+d.photos,0); %>
+  <main class="admin-shell dashboard">
+    <div class="admin-section-heading">
+      <h1>Tổng quan</h1>
+      <a class="button primary" href="/admin/users#requests"><%= pending %> yêu cầu chờ duyệt <span aria-hidden="true">→</span></a>
+    </div>
+    <dl class="totals">
+      <div><dt>Dung lượng ảnh</dt><dd><%= formatStorage(bytes) %></dd></div>
+      <div><dt>Ảnh</dt><dd><%= photos.toLocaleString('vi-VN') %></dd></div>
+      <div><dt>Thư mục</dt><dd><%= folders %></dd></div>
+      <div><dt>Tài khoản</dt><dd><%= accounts.length %></dd></div>
+    </dl>
+    <div class="reports">
+      <section class="user-list activity">
+        <div class="admin-section-heading">
+          <h2>Ảnh tải lên</h2>
+          <nav aria-label="Khoảng thời gian">
+            <% for (const n of [7,30]) { %>
+              <a href="/admin?days=<%= n %>" <% if (days===n) { %>aria-current="page"<% } %>><%= n %> ngày</a>
+            <% } %>
+          </nav>
+        </div>
+        <p><strong><%= total.toLocaleString('vi-VN') %> ảnh</strong> · <%= history[0].date %> – <%= history.at(-1).date %></p>
+        <% if (!total) { %>
+          <p class="no-data">Không có ảnh nào trong khoảng thời gian này.</p>
+        <% } else { %>
+        <div class="bars <%= days===30 ? 'monthly' : '' %>">
+          <% history.forEach((day,i) => { %>
+            <div class="day" title="<%= day.date %> · <%= day.photos %> ảnh">
+              <svg width="100%" height="164" aria-hidden="true">
+                <rect x="0" y="<%= 100-day.photos*100/peak %>%" width="100%" height="<%= day.photos*100/peak %>%" rx="<%= days===7?7:2 %>"/>
+              </svg>
+              <% if (days===7 || i===0 || i===days-1) { %><small><%= day.date %></small><% } %>
+              <% if (days===7) { %><strong><%= day.photos %></strong><% } %>
+            </div>
+          <% }) %>
+        </div>
+        <% } %>
+        <small>Chỉ tính ảnh còn trong thư viện, theo giờ Việt Nam.</small>
+        <details>
+          <summary>Số liệu từng ngày</summary>
+          <% history.slice().reverse().forEach(day => { %>
+            <p class="admin-section-heading"><%= day.date %><strong><%= day.photos %> ảnh</strong></p>
+          <% }) %>
+        </details>
+      </section>
+      <section class="user-list usage">
+        <h2>Dung lượng theo tài khoản</h2>
+        <% accounts.forEach(a => { %>
+          <div class="usage-row">
+            <div class="admin-section-heading"><strong><%= a.username %></strong><span><%= formatStorage(a.bytes) %></span></div>
+            <progress aria-label="Tỷ lệ dung lượng ảnh của <%= a.username %>" max="<%= bytes || 1 %>" value="<%= a.bytes %>"></progress>
+            <small><%= a.photos %> ảnh</small>
+          </div>
+        <% }) %>
+        <a class="button outline wide" href="/admin/users">Quản lý tài khoản</a>
+      </section>
+    </div>
+  </main>
+</body></html>

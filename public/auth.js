@@ -25,3 +25,9 @@ toggle?.addEventListener('click', () => {
 
 password?.addEventListener('input', validatePasswordMatch);
 passwordConfirm?.addEventListener('input', validatePasswordMatch);
+
+const pauseArt = document.querySelector('.pause-art');
+pauseArt.addEventListener('click', () => {
+  const paused = document.body.classList.toggle('paused');
+  pauseArt.setAttribute('aria-pressed', String(paused));
+});

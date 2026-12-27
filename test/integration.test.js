@@ -178,6 +178,7 @@ test('security integration with PostgreSQL', { skip: !process.env.TEST_DATABASE_
       };
     }
     const publicUser = browser();
+    assert.notEqual((await publicUser.request('/admin')).status, 200);
     assert.equal((await publicUser.request('/register')).status, 200);
     // More pending requests than available accounts must still be accepted.
     for (const username of ['admin', 'guestone', 'guesttwo', 'guestthree', 'guestfour']) {
@@ -202,6 +203,10 @@ test('security integration with PostgreSQL', { skip: !process.env.TEST_DATABASE_
     assert.equal((await owner.request('/login', { method: 'POST', form: { identity: 'owner', password: loginPassword } })).status, 302);
     const adminPage = await owner.request('/admin/users');
     assert.equal(adminPage.status, 200);
+    const emptyReport = await owner.request('/admin');
+    assert.equal(emptyReport.status, 200);
+    assert.match(emptyReport.body, /4 yêu cầu chờ duyệt/);
+    assert.match(emptyReport.body, /<dd>0 B<\/dd>/);
     assert.equal(adminPage.body.includes('guestfour'), false);
     await owner.request(`/admin/account-requests/${expired.id}/approve`, { method: 'POST', form: {} });
     assert.equal((await pool.query("SELECT id FROM image_drive.users WHERE username = 'guestfour'")).rowCount, 0);
@@ -217,6 +222,9 @@ test('security integration with PostgreSQL', { skip: !process.env.TEST_DATABASE_
     await pool.query("UPDATE image_drive.sessions SET sess = jsonb_set(sess, '{user,is_admin}', 'true') WHERE sess #>> '{user,id}' = $1", [ordinary.id]);
     assert.equal((await guest.request('/admin/users')).status, 403);
     assert.equal((await guest.request('/folders', { method: 'POST', form: { _csrf: 'é'.repeat(43), name: 'invalid' } })).status, 403);
+    for (const route of ['/admin', '/admin/dashboard']) {
+      assert.equal((await guest.request(route)).status, 403);
+    }
     // Model an existing library above both former quotas without allocating 1 GB in tests.
     await pool.query(
       `INSERT INTO image_drive.images (id, user_id, original_name, mime_type, size_bytes, image_data, thumbnail_data)
@@ -229,9 +237,22 @@ test('security integration with PostgreSQL', { skip: !process.env.TEST_DATABASE_
     const secondUpload = await guest.upload(png);
     assert.equal(secondUpload.status, 200, secondUpload.body);
     assert.equal((await pool.query('SELECT COUNT(*)::int AS total FROM image_drive.images WHERE user_id = $1', [ordinary.id])).rows[0].total, 53);
+    for (const [path, days] of [['/admin/dashboard?days=30',30],['/admin?days=invalid',7]]) {
+      const report = await owner.request(path);
+      assert.equal(report.status, 200);
+      assert.equal(report.body.match(/class="day"/g).length, days);
+      assert.match(report.body, /<dd>53<\/dd>/);
+      assert.match(report.body, /<strong>53 ảnh<\/strong>/);
+      assert.match(report.body, /1,49 GB/);
+      assert.doesNotMatch(report.body, /test\.png|existing\.png/);
+    }
     const stored = (await pool.query("SELECT * FROM image_drive.images WHERE user_id = $1 AND original_name = 'test.png'", [ordinary.id])).rows[0];
     assert.ok(stored.image_data.equals(png));
     assert.equal((await sharp(stored.thumbnail_data).metadata()).format, 'webp');
+    // A photo outside the weekly window still counts toward storage and monthly usage.
+    await pool.query("UPDATE image_drive.images SET created_at = CURRENT_TIMESTAMP - INTERVAL '10 days' WHERE id = (SELECT id FROM image_drive.images LIMIT 1)");
+    assert.match((await owner.request('/admin')).body, /<strong>52 ảnh<\/strong>/);
+    assert.match((await owner.request('/admin?days=30')).body, /<strong>53 ảnh<\/strong>/);
     // Fill the separate pending queue, then verify expiration releases its capacity.
     for (let i = 0; i < 7; i += 1) {
       await pool.query('INSERT INTO image_drive.account_requests (id, username, email, password_hash) VALUES ($1, $2, $3, $4)', [crypto.randomUUID(), `queued${i}`, `queued${i}@example.com`, secureHash]);

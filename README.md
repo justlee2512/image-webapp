@@ -169,3 +169,9 @@ Khi không ghi được file, ứng dụng xuất bản ghi thực tế ra stder
 Trong cùng `app.log`, bản ghi có `message` là JSON chứa `event: "user_action"`: `userId`, `username`, `action`, `resourceId`, `outcome`, HTTP status và thời gian xử lý. Ghi các thao tác POST của người dùng (folder, chia sẻ, di chuyển/xóa ảnh, quản trị tài khoản, đăng nhập/đăng xuất), upload (`file_upload`) và tải file/ZIP (`file_download`).
 
 Upload/download ghi tên, ID và dung lượng byte của file khi có thông tin; ZIP liệt kê các file thực sự được thêm vào archive. File bị từ chối ngay khi nhận có thể chỉ có tên/mime type, chưa có ID hoặc dung lượng. Không ghi mật khẩu, cookie, token hay nội dung file. Kết quả `failure` cũng được ghi khi thao tác lỗi nhưng HTTP chuyển hướng 302; `aborted` khi response bị ngắt. Download `success` nghĩa là server gửi xong response, không xác nhận người dùng đã lưu file xuống ổ đĩa. Giữ nguyên giới hạn một file 50 MB và cơ chế stderr khi filesystem không ghi được.
+
+### Tổng quan quản trị
+
+Từ thư viện, chọn **Quản trị** để mở `/admin` (hoặc `/admin/dashboard`). Trang tổng hợp số tài khoản, thư mục, ảnh và yêu cầu đăng ký còn hạn. Chọn số yêu cầu để chuyển tới danh sách chờ duyệt trong `/admin/users`.
+
+Biểu đồ 7 hoặc 30 ngày tính cả ngày hôm nay theo giờ Việt Nam. Dữ liệu được tính lại khi tải trang từ các ảnh còn lưu. Xóa ảnh cũng làm giảm số đếm của ngày ảnh được tải lên. Dung lượng là tổng kích thước các tệp ảnh gốc, không bao gồm thumbnail hay chi phí lưu trữ của PostgreSQL.

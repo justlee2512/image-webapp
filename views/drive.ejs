@@ -14,12 +14,14 @@
   <header class="topbar">
     <a class="brand" href="/drive"><img src="/favicon.svg" width="38" height="38" alt=""><span>Richard Le Drive</span></a>
     <div class="topbar-actions">
+      <% if (isAdmin) { %><a class="dashboard-link" href="/admin" aria-label="Tổng quan quản trị"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="10" rx="2"/><rect x="14" y="3" width="7" height="6" rx="2"/><rect x="3" y="17" width="7" height="4" rx="2"/><rect x="14" y="13" width="7" height="8" rx="2"/></svg><span>Quản trị</span></a><% } %>
       <%- include("partials/theme-toggle") %>
       <button class="avatar" popovertarget="account" aria-label="Tài khoản của <%= user.username %>"><%= user.username.charAt(0).toUpperCase() %></button>
       <div class="user-menu" popover id="account">
         <strong><%= user.username %></strong>
         <small><%= user.email %></small>
         <% if (isAdmin) { %>
+          <a class="button primary" href="/admin">Tổng quan quản trị</a>
           <a class="button outline" href="/admin/users">Quản lý người dùng</a>
         <% } %>
         <form method="post" action="/logout">
@@ -49,10 +51,12 @@
       <section class="folder-section">
         <div class="section-title">
           <h2>Thư mục</h2>
-          <details class="new-folder">
-            <summary class="button outline">＋ Tạo thư mục</summary>
-            <form class="create-folder-form" method="post" action="/folders" data-ajax-form="true"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><div class="folder-input-wrap"><label for="folder-name">Tên thư mục mới</label><input id="folder-name" name="name" maxlength="100" required placeholder="Ví dụ: Du lịch Đà Lạt"></div><button class="button outline" type="submit">Tạo</button></form>
-          </details>
+          <button class="button outline" data-open="new-folder">＋ Tạo thư mục</button>
+          <dialog class="popup" id="new-folder" aria-labelledby="folder-title">
+            <button class="dismiss" data-close aria-label="Đóng">×</button>
+            <h2 id="folder-title">Tạo thư mục</h2>
+            <form class="create-folder-form" method="post" action="/folders" data-ajax-form="true"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><div class="folder-input-wrap"><label for="folder-name">Tên thư mục mới</label><input id="folder-name" autofocus name="name" maxlength="100" required placeholder="Ví dụ: Du lịch Đà Lạt"></div><button class="button primary" type="submit">Tạo</button></form>
+          </dialog>
         </div>
         <% if (folders.length) { %><div class="folder-grid"><% folders.forEach((folder) => { %>
           <a class="folder-card <%= folder.is_owner ? 'folder-drop-target' : '' %>" data-folder-id="<%= folder.is_owner ? folder.id : '' %>" href="/drive?folder=<%= folder.id %>"><span class="folder-icon" aria-hidden="true"><svg viewBox="0 0 44 38"><path d="M3 5a4 4 0 0 1 4-4h10l5 6h15a4 4 0 0 1 4 4v21a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z" fill="#f8c35f"/><path d="M3 13h38v19a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z" fill="#f6bd50" opacity=".5"/></svg></span><span><strong><%= folder.name %></strong><small><%= folder.image_count %> ảnh · <%= folder.is_owner ? 'Kéo ảnh vào đây' : `Chia sẻ bởi ${folder.owner_name}` %></small></span><span>→</span></a>
@@ -61,11 +65,14 @@
     <% } %>
 
     <% if (currentFolder && isOwner) { %>
-      <details class="share-panel"><summary>Chia sẻ & quản lý thư mục</summary><div class="share-content">
+      <button class="button outline manage-folder" data-open="sharing">Chia sẻ và quản lý</button>
+      <dialog class="popup" id="sharing" aria-labelledby="share-title">
+        <button class="dismiss" data-close aria-label="Đóng">×</button>
+        <h2 id="share-title">Chia sẻ và quản lý</h2><div class="share-content">
         <form method="post" action="/folders/<%= currentFolder.id %>/share" class="share-form" data-ajax-form="true"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input name="identity" aria-label="Tên tài khoản hoặc email" required placeholder="Tên tài khoản hoặc email"><button class="button outline">Chia sẻ</button></form>
         <% if (sharedUsers.length) { %><div class="shared-list"><% sharedUsers.forEach((sharedUser) => { %><span><%= sharedUser.username %> <small><%= sharedUser.email %></small><form method="post" action="/folders/<%= currentFolder.id %>/unshare" data-ajax-form="true"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="userId" value="<%= sharedUser.id %>"><button title="Thu hồi quyền">×</button></form></span><% }) %></div><% } else { %><p class="muted">Thư mục chưa được chia sẻ.</p><% } %>
-        <form method="post" action="/folders/<%= currentFolder.id %>/delete" data-ajax-form="true" data-confirm="Xóa thư mục và toàn bộ ảnh bên trong? Hành động này không thể hoàn tác."><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="danger-button">Xóa thư mục và toàn bộ ảnh</button></form>
-      </div></details>
+        <form method="post" action="/folders/<%= currentFolder.id %>/delete" data-ajax-form="true" data-confirm="Xóa thư mục “<%= currentFolder.name %>” và toàn bộ ảnh bên trong? Hành động này không thể hoàn tác."><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="danger-button">Xóa thư mục và toàn bộ ảnh</button></form>
+      </div></dialog>
     <% } %>
 
     <% if (!images.length) { %>
@@ -86,7 +93,7 @@
             <label class="photo-select"><input class="image-checkbox" aria-label="Chọn <%= item.original_name %>" type="checkbox" name="imageIds" value="<%= item.id %>" data-image-name="<%= item.original_name %>" data-size-bytes="<%= item.size_bytes %>"><span>✓</span></label>
             <a class="photo-preview" href="/images/<%= item.id %>" data-image-id="<%= item.id %>" data-image-name="<%= item.original_name %>"><img src="/images/<%= item.id %>/thumbnail" alt="<%= item.original_name %>" loading="lazy"></a>
             <div class="photo-meta"><div><strong title="<%= item.original_name %>"><%= item.original_name %></strong><small><%= (item.size_bytes / 1024 / 1024).toFixed(2) %> MB · <%= new Intl.DateTimeFormat('vi-VN').format(new Date(item.created_at)) %></small></div>
-            <div class="photo-actions"><a class="download-button" href="/images/<%= item.id %>/download" aria-label="Tải xuống <%= item.original_name %>" title="Tải ảnh xuống"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a><% if (Number(item.user_id) === Number(user.id)) { %><button class="delete-button" type="submit" formaction="/images/<%= item.id %>/delete" data-ajax-form="true" data-confirm="Xóa ảnh này?" aria-label="Xóa <%= item.original_name %>" title="Xóa ảnh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg></button><% } %></div></div>
+            <div class="photo-actions"><a class="download-button" href="/images/<%= item.id %>/download" aria-label="Tải xuống <%= item.original_name %>" title="Tải ảnh xuống"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a><% if (Number(item.user_id) === Number(user.id)) { %><button class="delete-button" type="submit" formaction="/images/<%= item.id %>/delete" data-ajax-form="true" data-confirm="Xóa ảnh “<%= item.original_name %>”? Hành động này không thể hoàn tác." aria-label="Xóa <%= item.original_name %>" title="Xóa ảnh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg></button><% } %></div></div>
           </article><% }) %>
         </section>
       </form>
@@ -99,4 +106,5 @@
     <figure class="lightbox-stage"><div class="lightbox-loader" id="lightbox-loader"></div><img id="lightbox-image" alt="" draggable="false"></figure>
     <button class="lightbox-nav lightbox-next" id="lightbox-next" type="button" aria-label="Ảnh tiếp theo">›</button>
   </dialog>
+  <%- include("partials/confirmation") %>
 </body></html>

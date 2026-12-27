@@ -9,6 +9,7 @@ const multer = require('multer');
 const bcrypt = require('bcryptjs');
 const { createZipArchive } = require('./zip');
 const sharp = require('sharp');
+const { getDashboard, formatStorage } = require('./dashboard');
 const { logger, requestLogger } = require('./logger');
 const { auditUserActions } = require('./audit');
 const pool = require('./db');
@@ -313,6 +314,18 @@ app.post('/login', limitAuthRequests(loginLimiter, 'login'), async (req, res) =>
 });
 
 app.post('/logout', (req, res) => req.session.destroy(() => res.redirect('/login')));
+
+app.get(['/admin', '/admin/dashboard'], authRequired, async (req, res) => {
+  if (!isAdminUser(req.session.user)) return res.status(403).send('Bạn không có quyền quản trị.');
+  const days = req.query.days === '30' ? 30 : 7;
+  try {
+    const report = await getDashboard(pool, accountRequestTtlMs, days);
+    res.render('dashboard', { report, days, formatStorage });
+  } catch (error) {
+    logger.error(error);
+    res.status(500).send('Không thể tải tổng quan. Vui lòng thử lại.');
+  }
+});
 
 app.get('/admin/users', authRequired, async (req, res) => {
   if (!isAdminUser(req.session.user)) return res.status(403).send('Bạn không có quyền quản trị.');

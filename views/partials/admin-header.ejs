@@ -1,0 +1,9 @@
+<header class="auth-header admin-header">
+  <a class="brand" href="/drive"><img src="/favicon.svg" width="38" height="38" alt="">Richard Le Drive</a>
+  <nav aria-label="Quản trị">
+    <a href="/admin" <% if (overview) { %>aria-current="page"<% } %>>Tổng quan</a>
+    <a href="/admin/users" <% if (!overview) { %>aria-current="page"<% } %>>Tài khoản</a>
+    <a href="/drive">Thư viện</a>
+  </nav>
+  <%- include("theme-toggle") %>
+</header>

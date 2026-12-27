@@ -21,14 +21,32 @@
   box-shadow: 0 10px 36px #06191924;
 }
 .user-menu .button, .link-button { width: 100%; margin-top: 10px; }
-.new-folder[open] summary { display: flex; width: fit-content; margin-left: auto; margin-bottom: 10px; }
 .photo-actions svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.drive-shell { width: min(90%, 1360px); margin: 0 auto; padding: 44px 0 80px; }
+.drive-shell { width: min(90%, 1360px); margin: 0 auto; padding: 28px 0 80px; }
 .hero-row, .section-title, .batch-toolbar, .photo-meta, .lightbox-header { justify-content: space-between; }
-.hero-row { gap: 24px; margin-bottom: 32px; }
+.dashboard-link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; gap: 8px; }
+.hero-row {
+  gap: 24px; margin-bottom: 14px; padding: clamp(24px, 3.4vw, 48px);
+  border-radius: 24px; color: white; background: #293781 url("/coast.svg") center / cover;
+}
+.hero-row .muted, .hero-row small, .hero-row a, .hero-row .eyebrow { color: white; }
+.library-heading { text-shadow: 0 1px 6px #19205399; }
+.upload-form .primary { background: white; color: #2535a7; }
+.manage-folder { margin: 0 0 24px; }
+.folder-card:nth-child(3n+2) .folder-icon { filter: hue-rotate(169deg); }
+.folder-card:nth-child(3n) .folder-icon { filter: hue-rotate(290deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .photo-preview { overflow: hidden; }
+  .photo-preview img { transition: transform .35s; }
+  .photo-preview:hover img { transform: scale(1.05); }
+  .photo-card:has(:checked) { animation: pop .23s ease-out; }
+  #lightbox-image.loaded { animation: pop .25s ease-out; }
+  .folder-icon { transition: transform .25s; }
+  .folder-card:hover .folder-icon { transform: rotate(-8deg); }
+}
 .breadcrumbs { display: flex; gap: 10px; margin-bottom: 12px; }
 .library-heading p { margin-top: 8px; }
-.library-actions { flex: none; }
+.library-actions { flex: none; max-width: 100%; }
 .upload-form { text-align: center; }
 .upload-form small { margin-top: 6px; }
 .upload-progress { text-align: left; max-width: min(85vw, 360px); margin: 16px auto; }
@@ -37,9 +55,9 @@ progress { width: 100%; }
 .upload-failed { color: var(--danger); }
 .toast-stack { position: fixed; z-index: 4; right: 16px; top: 8px; width: min(90%, 380px); pointer-events: none; }
 .toast { box-shadow: 0 8px 26px #0619191a; }
-.folder-section, .share-panel { border-block: 1px solid var(--line); padding: 18px 0; margin-bottom: 24px; }
+.folder-section { border-bottom: 1px solid var(--line); padding: 18px 0; margin-bottom: 24px; }
 .section-title { margin-bottom: 18px; }
-.create-folder-form { align-items: end; }
+.create-folder-form { display: grid; margin-top: 18px; gap: 18px; }
 .folder-input-wrap { min-width: 0; }
 .folder-input-wrap label { color: var(--muted); display: block; margin-bottom: 4px; font-size: .83rem; }
 .create-folder-form button { flex: none; }
@@ -117,16 +135,18 @@ input[type=checkbox] { width: 21px; height: 21px; margin: 0; cursor: pointer; }
 .lightbox-loader::after { content: "Đang tải ảnh…"; }
 
 @media (max-width: 840px) {
-  .topbar-actions { gap: 8px; }
+  .topbar-actions { gap: 4px; }
+  .dashboard-link span { display: none; }
+  .topbar { column-gap: 4px; }
+  .hero-row { background-image: linear-gradient(90deg,#1b266fdb,#1b266f55),url("/coast.svg"); background-position: 54% center; }
   .topbar .brand { font-size: 1rem; gap: 6px; }
   .topbar .brand img { width: 32px; height: 32px; }
-  .new-folder[open] { width: 100%; }
   .drive-shell { padding-top: 26px; }
   .hero-row { align-items: start; flex-wrap: wrap; gap: 16px; }
-  .library-actions { width: 100%; }
+  .library-actions, .upload-progress { width: 100%; min-width: 0; }
   .upload-form { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
-  .upload-form small { margin: 0; }
-  .upload-progress { width: 100%; }
+  .upload-form small { margin: 0; text-shadow: 0 1px 4px #13193b; }
+  .upload-progress { max-width: 100%; }
   .create-folder-form { width: 100%; }
   .folder-input-wrap { flex: 1; }
   .batch-actions { gap: 8px; }

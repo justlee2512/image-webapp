@@ -1,47 +1,74 @@
-<svg class="landscape" viewBox="0 0 850 960" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<svg class="landscape" viewBox="0 0 1440 900" preserveAspectRatio="xMinYMid slice" aria-hidden="true">
   <defs>
     <linearGradient id="sky" x2="0" y2="1">
-      <stop stop-color="#81c4ca"/><stop offset=".55" stop-color="#faeac5"/><stop offset="1" stop-color="#ffb783"/>
+      <stop stop-color="var(--zenith)"/><stop offset=".48" stop-color="var(--violet)"/>
+      <stop offset=".8" stop-color="var(--rose)"/><stop offset="1" stop-color="var(--horizon)"/>
     </linearGradient>
-    <linearGradient id="lake" x2="0" y2="1">
-      <stop stop-color="#ffe4b8"/><stop offset=".35" stop-color="#81b9ad"/><stop offset="1" stop-color="#10575c"/>
+    <linearGradient id="water" x2=".1" y2="1">
+      <stop stop-color="var(--rose)"/><stop offset=".32" stop-color="var(--violet)"/>
+      <stop offset="1" stop-color="#172451"/>
     </linearGradient>
-    <path id="pine" d="M0 0 6 23 3 22 11 38 6 36 15 54 9 52 20 71 12 68 24 90 2 85 2 100H-2V86L-22 91-13 70-21 74-9 51-15 55-7 35-11 39-3 21-6 23Z"/>
-    <path id="bird" d="M0 0q10-1 15 6 5-11 17-12-12 4-16 17Q11 3 0 0"/>
-    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".64" numOctaves="3" stitchTiles="stitch"/></filter>
+    <linearGradient id="beam"><stop stop-color="#fff5be" stop-opacity=".9"/><stop offset="1" stop-color="#ffecbe" stop-opacity="0"/></linearGradient>
+    <linearGradient id="cliff" x2=".2" y2="1"><stop stop-color="#423770"/><stop offset="1" stop-color="#101936"/></linearGradient>
+    <radialGradient id="halo"><stop stop-color="#fff5be" stop-opacity=".85"/><stop offset="1" stop-color="#ffe9ab" stop-opacity="0"/></radialGradient>
+    <path id="gull" d="M0 0q14-4 20 6 6-13 21-12Q28-2 21 12Q12 1 0 0"/>
+    <path id="cloud" d="M0 45q48-7 100-5 21-16 44-11 37-35 87-15 16 4 30 15 68 3 113 12Z"/>
+    <filter id="film"><feTurbulence type="fractalNoise" baseFrequency=".65" numOctaves="2" stitchTiles="stitch"/></filter>
   </defs>
-  <path fill="url(#sky)" d="M0 0h850v560H0z"/>
-  <circle cx="535" cy="307" r="87" fill="#fff7d9"/>
-  <path fill="#fff7e0" opacity=".62" d="M0 226q90-5 143-28t95 4l145 16-268 8zm850 41-301 6 112-14q41-32 100-15l89-22z"/>
-  <g fill="#254854"><use href="#bird" transform="translate(316 267) rotate(7)"/><use href="#bird" transform="translate(363 251) scale(.7)"/><use href="#bird" transform="translate(285 292) scale(.55)"/></g>
-  <path fill="#db9982" d="M0 400 135 331 252 407 334 358 379 368 442 331 502 386 593 359 660 326 740 375 850 330V560H0Z"/>
-  <path fill="#9b9391" d="M0 305 154 386 218 363 300 421 407 393 551 465 691 373 735 370 850 279V560H0Z"/>
-  <path fill="#648b8c" d="M0 348Q93 368 168 425T427 495L589 456 709 415 850 360V560H0Z"/>
-  <path fill="#346d74" d="M0 400Q160 432 201 466T491 538L660 488 850 401V560H0Z"/>
-  <path fill="url(#lake)" d="M0 544h850v416H0z"/>
-  <path fill="#fff2c9" opacity=".85" d="M448 546h186l-121 5 111 5-158 4 98 4-45 7 65 2-128 4 81 5-37 3 87 4-76 4 39 5-80 2 84 5-39 7 50 1-87 4 69 4-23 7 43 5-89 2 53 8-43 7 32 2-8 9 44 3-76 3 16-7-30-9 34-7-47-8 26-5-39-11 35-9-57-12 41-9-28-7 22-12-47-10 53-6Z"/>
-  <% for (let i=0; i<56; i++) { %>
-    <path stroke="#fff7d8" opacity=".45" stroke-width="<%= 1+i%3 %>" d="M<%= i*137%810 %> <%= 550+i*53%310 %>h<%= 15+i*73%102 %>"/>
-  <% } %>
-  <g fill="#164e53">
-    <path d="M0 454Q157 541 373 556L0 565ZM850 427Q719 506 588 545L850 556Z"/>
-    <% for (let i=0; i<64; i++) { const s=(1-i/64)*(.3+.46*Math.sin(i*7)**2); %>
-      <use href="#pine" transform="translate(<%= i*5 %> <%= 550-65*(1-i/64)**2-s*100 %>) scale(<%= s %>)"/>
-      <use href="#pine" transform="translate(<%= 850-i*4 %> <%= 545-98*(1-i/64)**1.3-s*100 %>) scale(<%= s %>)"/>
+  <path fill="url(#sky)" d="M0 0H1440V610H0Z"/>
+  <g fill="#fff8e3" class="stars">
+    <% for (let i=1;i<86;i++) { %>
+      <circle cx="<%= i*233%1420 %>" cy="<%= i*i*59%385 %>" r="<%= .65+i%4*.35 %>"/>
+    <% } %>
+    <path d="M202 175l2 9 9 2-9 2-2 9-2-9-9-2 9-2ZM661 99l2 10 9 2-9 2-2 10-2-10-9-2 9-2Z"/>
+  </g>
+  <circle cx="646" cy="480" r="228" fill="url(#halo)"/>
+  <circle cx="646" cy="480" r="94" fill="#fff6ce"/>
+  <g class="clouds" fill="#ffe8e6" opacity=".45">
+    <use href="#cloud" transform="translate(-65 220) scale(1.2 .95)"/>
+    <use href="#cloud" transform="translate(465 288) scale(.72 .6)"/>
+    <use href="#cloud" transform="translate(688 383) scale(1.6 1.3)"/>
+    <use href="#cloud" transform="translate(273 456) scale(1.1 .5)"/>
+  </g>
+  <g class="gulls" fill="#312b5e">
+    <use href="#gull" transform="translate(438 333) rotate(-9)"/>
+    <use href="#gull" transform="translate(486 302) scale(.67)"/>
+    <use href="#gull" transform="translate(503 350) rotate(15) scale(.56)"/>
+  </g>
+  <path fill="#925c96" opacity=".55" d="M0 528 196 480 360 554 412 540 570 584 686 555 722 565 847 503 910 511 1204 410 1440 440V610H0Z"/>
+  <path fill="#514b96" d="M0 534 257 546 462 580 560 605 733 589 850 548 931 539 1092 472 1440 561V610H0Z"/>
+  <path fill="url(#water)" d="M0 605H1440V900H0Z"/>
+  <g class="ripples" fill="#ffebbd">
+    <% for(let i=0;i<26;i++){ const w = (1-i/30)*(140+70*Math.sin(i*11)); %>
+      <rect x="<%= 646-w/2+Math.sin(i*5)*28 %>" y="<%= 607+i*6+i*i*.16 %>" width="<%= w %>" height="<%= 2+i%4 %>" rx="3" opacity="<%= 1-i/29 %>"/>
     <% } %>
   </g>
-  <g transform="translate(400 704)">
-    <path d="M-70 7H75L0 12l33 9-86-6Z" fill="#12555a" opacity=".5"/>
-    <path d="M-55-8H51L32 4H-40Z" fill="#123f48"/>
-    <path d="M0-10V-114Q-15-68-46-10Z" fill="#fff4d5"/>
-    <path d="M5-10V-92L40-10Z" fill="#ec663e"/>
+  <g stroke="#ffdedc" opacity=".44">
+    <% for (let i=0;i<70;i++) { %><path d="M<%= i*157%1440 %> <%= 620+i*73%282 %>h<%= 12+i*37%112 %>" stroke-width="<%= 1+i%3 %>"/><% } %>
   </g>
-  <g fill="#0b363c">
-    <path d="M0 645Q145 734 204 798L381 882 584 904 753 772 850 695V960H0Z"/>
-    <% for (let i=0; i<28; i++) { const s=(1-i/28)*(1.4+2.3*Math.cos(i*13)**2); %>
-      <use href="#pine" transform="translate(<%= i*12 %> <%= 716+i*6-s*100 %>) scale(<%= s %>)"/>
-      <use href="#pine" transform="translate(<%= 850-i*10 %> <%= 749+i*6-s*84 %>) scale(<%= s*.84 %>)"/>
-    <% } %>
+  <g class="boat">
+    <path fill="#24254e" d="M752 687h62l-12 8h-41Z"/>
+    <path fill="#fff1de" d="M782 618v66h-28Z"/><path fill="#fe897e" d="M786 632v52h23Z"/>
+    <path fill="#32305d" opacity=".6" d="M752 699h56l-26 5 19 5h-46l30-5Z"/>
   </g>
-  <rect width="100%" height="100%" filter="url(#grain)" opacity=".1"/>
+  <g transform="translate(294 372)">
+    <path class="beam" fill="url(#beam)" d="M0 0 535-160V58Z"/>
+    <path fill="#2b214e" d="M-36-21 0-46 36-21ZM-27-22h54v47h-54Z"/>
+    <path stroke="#30204f" stroke-width="4" d="M0-62v23"/>
+    <path fill="#fff6cf" d="M-21-16h42v33h-42Z"/>
+    <path stroke="#a9596b" stroke-width="3" d="M-12-16v33M12-16v33"/>
+    <circle r="56" fill="url(#halo)"/>
+    <path fill="#fff1dc" d="M-25 27h50l22 215h-94Z"/>
+    <path fill="#f06166" d="M-29 65h58l5 45h-68Zm-10 90h78l5 45h-88Z"/>
+    <path fill="#433673" opacity=".48" d="M-25 27H4L-1 242h-46Z"/>
+    <path fill="#272453" d="M-40 18h80v11h-80Zm46 23h9v17H6Zm0 85h10v17H6Zm-4 88h19v28H2Z"/>
+    <path stroke="#272453" stroke-width="3" fill="none" d="M-38 20V5h76v15M-29 5v15M29 5v15"/>
+    <path fill="#e3b2bd" d="M-122 185h86v53h-86Z"/>
+    <path fill="#9f405c" d="M-137 186l24-33h65l24 33Z"/>
+    <path fill="#ffe583" d="M-108 198h14v16h-14Zm36 0h14v16h-14Z"/>
+  </g>
+  <path fill="url(#cliff)" d="M0 517 87 558 124 589 197 580 238 591 332 589 381 613 393 651 440 672 451 721 514 742 528 786 612 819 671 900H0Z"/>
+  <path fill="#212045" d="M0 556 148 606 249 611 306 652 239 642 171 689 353 705 436 758 495 817 702 900H0Z"/>
+  <path fill="#151939" d="M0 620 115 676 208 756 334 774 373 803 514 840 609 900H0ZM1440 680 1305 715 1190 800 948 874 819 900H1440Z"/>
+  <rect width="100%" height="100%" opacity=".09" filter="url(#film)"/>
 </svg>

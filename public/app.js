@@ -43,6 +43,9 @@ showInlineAlerts();
 
 async function submitAjaxForm(event) {
   const form = event.currentTarget;
+  if (form.getAttribute('aria-busy') === 'true') return;
+  form.setAttribute('aria-busy', 'true');
+  const popup = form.closest('dialog');
   const submitter = event.submitter;
   const actionUrl = submitter?.getAttribute('formaction') || form.getAttribute('action') || form.action;
   const formData = new FormData(form);
@@ -56,10 +59,21 @@ async function submitAjaxForm(event) {
     const result = await response.json().catch(() => null);
     if (showIfSessionExpired(response)) return;
     if (!response.ok || !result?.ok) throw new Error(result?.message || 'Không thể thực hiện thao tác.');
+    popup?.close();
     showToast(result.message || 'Thao tác thành công.', 'success');
     window.setTimeout(() => reloadIfSessionActive(), 300);
   } catch (error) {
-    showToast(error.message || 'Không thể thực hiện thao tác.', 'error');
+    form.removeAttribute('aria-busy');
+    if (popup?.open) {
+      let alert = form.querySelector('[role="alert"]');
+      if (!alert) {
+        alert = document.createElement('p');
+        alert.className = 'alert error';
+        alert.setAttribute('role', 'alert');
+        form.append(alert);
+      }
+      alert.textContent = error.message;
+    } else showToast(error.message || 'Không thể thực hiện thao tác.', 'error');
   }
 }
 
